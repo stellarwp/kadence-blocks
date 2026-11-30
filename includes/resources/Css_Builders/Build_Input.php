@@ -124,7 +124,7 @@ final class Build_Input {
 	 * @return mixed
 	 */
 	public function item( $name, $index, $fallback = null ) {
-		// @phpstan-ignore offsetAccess.nonOffsetAccessible (Saved attributes can hold a value of any type.)
+		// @phpstan-ignore offsetAccess.nonOffsetAccessible (Reads a character of a string, as the original code did.)
 		return $this->attributes[ $name ][ $index ] ?? $fallback;
 	}
 
