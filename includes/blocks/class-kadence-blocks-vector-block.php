@@ -10,6 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use KadenceWP\KadenceBlocks\Css_Builders\Blocks\Vector_Builder;
+use KadenceWP\KadenceBlocks\Css_Builders\Builder_Factory;
+
 /**
  * Class to Build the Vector Block.
  *
@@ -72,23 +75,7 @@ class Kadence_Blocks_Vector_Block extends Kadence_Blocks_Abstract_Block {
 	 * @param string $unique_style_id the blocks alternate ID for queries.
 	 */
 	public function build_css( $attributes, $css, $unique_id, $unique_style_id ) {
-
-		$css->set_style_id( 'kb-' . $this->block_name . $unique_style_id );
-		$css->set_selector( '.kb-vector-container' . $unique_id );
-
-		$css->render_measure_output( $attributes, 'margin', 'margin');
-		$css->render_measure_output( $attributes, 'padding', 'padding' );
-		
-		// Center the SVG when alignment is not set
-		if ( empty( $attributes['align'] ) ) {
-			$css->add_property( 'display', 'flex' );
-			$css->add_property( 'justify-content', 'center' );
-		}
-
-		$css->set_selector( '.kb-vector-container' . $unique_id . ' svg' );
-		$css->render_responsive_range( $attributes, 'maxWidth', 'max-width', 'maxWidthUnit' );
-
-		return $css->css_output();
+		return Builder_Factory::build( Vector_Builder::class, $this, $this->block_name, $attributes, $css, $unique_id, $unique_style_id );
 	}
 
 	/**
