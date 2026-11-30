@@ -13,7 +13,7 @@ Block::build_css() -> Builder_Factory::build() -> a Block_Builder -> Section_Run
 
 ## Hooks
 
-Names and arguments only grow (`ApiContractTest`). A value that cannot be used raises `_doing_it_wrong` and the default runs.
+Names and arguments only grow. A value that cannot be used raises `_doing_it_wrong` and the default runs.
 
 | Hook | Use |
 |---|---|
