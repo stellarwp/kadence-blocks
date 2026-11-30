@@ -30,16 +30,27 @@ final class Source {
 	private $indexed;
 
 	/**
+	 * The entry of the list the value is read from, or null for the attribute itself.
+	 *
+	 * @since TBD
+	 *
+	 * @var int|null
+	 */
+	private $entry;
+
+	/**
 	 * Create the source.
 	 *
 	 * @since TBD
 	 *
 	 * @param array<int, string|null> $keys    The attribute of each device.
 	 * @param bool                    $indexed Whether one attribute holds a list with a value per device.
+	 * @param int|null                $entry   The entry of the list the value is read from.
 	 */
-	private function __construct( array $keys, bool $indexed ) {
+	private function __construct( array $keys, bool $indexed, ?int $entry = null ) {
 		$this->keys    = $keys;
 		$this->indexed = $indexed;
+		$this->entry   = $entry;
 	}
 
 	/**
@@ -99,6 +110,20 @@ final class Source {
 	}
 
 	/**
+	 * One entry of a list attribute, for desktop only.
+	 *
+	 * @since TBD
+	 *
+	 * @param string $key   The attribute.
+	 * @param int    $index The entry of the list.
+	 *
+	 * @return self
+	 */
+	public static function entry( string $key, int $index ): self {
+		return new self( [ $key, null, null ], false, $index );
+	}
+
+	/**
 	 * The devices this source has a value for.
 	 *
 	 * @since TBD
@@ -127,6 +152,10 @@ final class Source {
 		}
 
 		$value = $scope->get( $key );
+
+		if ( null !== $this->entry ) {
+			return is_array( $value ) ? ( $value[ $this->entry ] ?? null ) : null;
+		}
 
 		if ( ! $this->indexed ) {
 			return $value;

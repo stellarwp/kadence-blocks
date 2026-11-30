@@ -350,6 +350,27 @@ final class RulesTest extends TestCase {
 			],
 			'expected'   => '.a{justify-content:center;}@media all and (max-width: 1024px){.a{justify-content:flex-start;}}@media all and (max-width: 767px){.a{justify-content:flex-end;}}',
 		];
+		yield 'a color that has a default' => [
+			'rules'      => static function () {
+				return [ Rule::group( '.a', [ Rule::color( 'color', 'missing', null, null, '#444444' ) ] ) ];
+			},
+			'attributes' => [],
+			'expected'   => '.a{color:#444444;}',
+		];
+		yield 'one entry of a list' => [
+			'rules'      => static function () {
+				return [ Rule::group( '.a', [ Rule::length( 'border-width', Source::entry( 'widths', 1 ) ) ] ) ];
+			},
+			'attributes' => [ 'widths' => [ 1, 3 ] ],
+			'expected'   => '.a{border-width:3px;}',
+		];
+		yield 'a condition on the object of an attribute' => [
+			'rules'      => static function () {
+				return [ Rule::group( '.a', [ Rule::fixed( 'fill', 'red' ) ], null, Condition::within( 'image', Condition::is( 'subtype', 'svg' ) ) ) ];
+			},
+			'attributes' => [ 'image' => [ [ 'subtype' => 'svg' ] ] ],
+			'expected'   => '.a{fill:red;}',
+		];
 		yield 'a helper of the CSS builder' => [
 			'rules'      => static function () {
 				return [ Rule::group( '.a', [ Rule::helper( 'render_measure_output', [ 'pad', 'padding' ] ) ] ) ];

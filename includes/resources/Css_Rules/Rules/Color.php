@@ -51,20 +51,31 @@ final class Color implements Css_Rule {
 	private $fallback;
 
 	/**
+	 * The color used when no color is saved, or null for no color.
+	 *
+	 * @since TBD
+	 *
+	 * @var string|null
+	 */
+	private $default_color;
+
+	/**
 	 * Create the rule.
 	 *
 	 * @since TBD
 	 *
-	 * @param string      $property    The CSS property.
-	 * @param string      $key         The attribute of the color.
-	 * @param string|null $opacity_key The attribute of the opacity.
-	 * @param string|null $fallback    The color used when only the opacity is saved.
+	 * @param string      $property      The CSS property.
+	 * @param string      $key           The attribute of the color.
+	 * @param string|null $opacity_key   The attribute of the opacity.
+	 * @param string|null $fallback      The color used when only the opacity is saved.
+	 * @param string|null $default_color The color used when no color is saved.
 	 */
-	public function __construct( string $property, string $key, ?string $opacity_key = null, ?string $fallback = null ) {
-		$this->property    = $property;
-		$this->key         = $key;
-		$this->opacity_key = $opacity_key;
-		$this->fallback    = $fallback;
+	public function __construct( string $property, string $key, ?string $opacity_key = null, ?string $fallback = null, ?string $default_color = null ) {
+		$this->property      = $property;
+		$this->key           = $key;
+		$this->opacity_key   = $opacity_key;
+		$this->fallback      = $fallback;
+		$this->default_color = $default_color;
 	}
 
 	/**
@@ -83,13 +94,30 @@ final class Color implements Css_Rule {
 		$alpha   = null === $this->opacity_key ? null : ( is_numeric( $opacity ) ? $opacity : 1 );
 
 		if ( empty( $color ) ) {
-			if ( null === $this->fallback || ! is_numeric( $opacity ) ) {
+			$color = $this->color_without_saved_color( $opacity );
+
+			if ( null === $color ) {
 				return;
 			}
-
-			$color = $this->fallback;
 		}
 
 		$writer->property( 0, $this->property, Cast::to_string( $writer->css()->render_color( Cast::to_string( $color ), $alpha ) ) );
+	}
+
+	/**
+	 * The color to write when none is saved: the default, or the fallback when an opacity is saved.
+	 *
+	 * @since TBD
+	 *
+	 * @param mixed $opacity The saved opacity.
+	 *
+	 * @return string|null
+	 */
+	private function color_without_saved_color( $opacity ): ?string {
+		if ( null !== $this->default_color ) {
+			return $this->default_color;
+		}
+
+		return is_numeric( $opacity ) ? $this->fallback : null;
 	}
 }

@@ -65,11 +65,34 @@ final class Rule {
 	 * @param string      $key         The attribute of the color.
 	 * @param string|null $opacity_key The attribute of the opacity.
 	 * @param string|null $fallback    The color used when only the opacity is saved.
+	 * @param string|null $default     The color used when no color is saved.
 	 *
 	 * @return Css_Rule
 	 */
-	public static function color( string $property, string $key, ?string $opacity_key = null, ?string $fallback = null ): Css_Rule {
-		return new Color( $property, $key, $opacity_key, $fallback );
+	public static function color( string $property, string $key, ?string $opacity_key = null, ?string $fallback = null, ?string $default = null ): Css_Rule {
+		return new Color( $property, $key, $opacity_key, $fallback, $default );
+	}
+
+	/**
+	 * The font family of a font saved in one object, which is a Google font when it says so.
+	 *
+	 * @since TBD
+	 *
+	 * @return Css_Rule
+	 */
+	public static function font_family(): Css_Rule {
+		return new Font_Family();
+	}
+
+	/**
+	 * The font weight of a font saved in one object.
+	 *
+	 * @since TBD
+	 *
+	 * @return Css_Rule
+	 */
+	public static function font_weight(): Css_Rule {
+		return new Font_Weight();
 	}
 
 	/**

@@ -141,6 +141,20 @@ final class Condition {
 	}
 
 	/**
+	 * Met when a condition is met by the object an attribute holds, such as `mediaImage`.
+	 *
+	 * @since TBD
+	 *
+	 * @param string $key       The attribute.
+	 * @param self   $condition The condition, which reads from the object.
+	 *
+	 * @return self
+	 */
+	public static function within( string $key, self $condition ): self {
+		return new self( 'within', $key, null, [ $condition ] );
+	}
+
+	/**
 	 * Met when the other condition is not.
 	 *
 	 * @since TBD
@@ -196,6 +210,8 @@ final class Condition {
 				return null === $scope->get( $this->key );
 			case 'is':
 				return $this->expected === $scope->get( $this->key );
+			case 'within':
+				return $this->conditions[0]->is_met( $scope->child( $this->key ) );
 			case 'numeric':
 				return $this->is_numeric_value( $scope );
 			case 'matches':
