@@ -13,15 +13,14 @@ use Tests\wpunit\KadenceBlocksTestCase;
  * The public API of the CSS builder classes only ever grows.
  *
  * Other plugins build their CSS with these classes and can run against an older or newer Kadence Blocks, so a method may
- * be added but never removed or given more required parameters. When this fails because a method was added on purpose,
- * regenerate the snapshot with `KB_UPDATE_API_SNAPSHOT=1`.
+ * be added but never removed or given more required parameters. Record every added method with `KB_UPDATE_API_SNAPSHOT=1`.
  */
 final class ApiContractTest extends KadenceBlocksTestCase {
 
 	private const SNAPSHOT = __DIR__ . '/css-builders-api.json';
 
 	/**
-	 * Nothing in the snapshot was removed or made stricter.
+	 * Nothing in the snapshot was removed or made stricter, and every public method is in the snapshot.
 	 *
 	 * @return void
 	 */
@@ -45,7 +44,18 @@ final class ApiContractTest extends KadenceBlocksTestCase {
 			}
 		}
 
+		$unrecorded = [];
+
+		foreach ( $current as $class_name => $methods ) {
+			foreach ( array_keys( $methods ) as $method ) {
+				if ( ! isset( $snapshot[ $class_name ][ $method ] ) ) {
+					$unrecorded[] = $class_name . '::' . $method;
+				}
+			}
+		}
+
 		$this->assertSame( [], $broken, 'The CSS builder API lost or tightened methods.' );
+		$this->assertSame( [], $unrecorded, 'New public methods are not in the snapshot. Record them with KB_UPDATE_API_SNAPSHOT=1.' );
 	}
 
 	/**

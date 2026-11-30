@@ -24,6 +24,31 @@ final class Block_BridgeTest extends TestCase {
 	}
 
 	/**
+	 * A helper the block only answers through `__call()` is refused.
+	 *
+	 * @return void
+	 */
+	public function testAMagicMethodIsNotAHelper(): void {
+		$block = new class() {
+			/**
+			 * Answer any call.
+			 *
+			 * @param string $name      The method.
+			 * @param array  $arguments The arguments.
+			 *
+			 * @return string
+			 */
+			public function __call( $name, $arguments ) {
+				return 'magic';
+			}
+		};
+
+		$this->expectException( BadMethodCallException::class );
+
+		( new Block_Bridge( $block ) )->call( 'missing_helper' );
+	}
+
+	/**
 	 * Asking for a helper the block does not have, or does not expose publicly, fails loudly instead of returning nothing.
 	 *
 	 * @dataProvider unavailableProvider
