@@ -642,17 +642,16 @@ class Kadence_Blocks_Infobox_Block extends Kadence_Blocks_Abstract_Block impleme
 			),
 		];
 
-		// @phpstan-ignore argument.type (The documented type of $css, inherited from Kadence_Blocks_Abstract_Block, is a string.)
 		return Css_Rules::build(
 			$this->block_name,
 			$attributes,
-			$css,
+			$css, // @phpstan-ignore argument.type (The documented type of $css, inherited from Kadence_Blocks_Abstract_Block, is a string.)
 			$unique_style_id,
 			$groups,
 			[
 				'base' => $base,
 				'tag'  => $title_tag,
-			] 
+			]
 		);
 	}
 
