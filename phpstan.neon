@@ -29,5 +29,6 @@ parameters:
 	scanFiles:
 		- .phpstan/phpstan-wp-polyfills.php
 		- .phpstan/phpstan-gutenberg-stubs.php
+		- .phpstan/phpstan-pro-stubs.php
 	bootstrapFiles:
 		- .phpstan/phpstan-stubs.php
