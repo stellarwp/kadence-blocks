@@ -14,6 +14,10 @@
         "block_name": 0,
         "call": 1
     },
+    "KadenceWP\\KadenceBlocks\\Css_Builders\\Blocks\\Vector_Builder": {
+        "__construct": 1,
+        "build": 4
+    },
     "KadenceWP\\KadenceBlocks\\Css_Builders\\Build_Input": {
         "__construct": 5,
         "attribute": 1,
@@ -31,10 +35,37 @@
         "build": 7,
         "create": 3
     },
+    "KadenceWP\\KadenceBlocks\\Css_Builders\\Conditions\\Empty_Condition": {
+        "__construct": 1,
+        "is_met": 1
+    },
+    "KadenceWP\\KadenceBlocks\\Css_Builders\\Contracts\\Input_Condition": {
+        "is_met": 1
+    },
     "KadenceWP\\KadenceBlocks\\Css_Builders\\Contracts\\Section": {
         "write": 1
     },
     "KadenceWP\\KadenceBlocks\\Css_Builders\\Section_Runner": {
         "run": 2
+    },
+    "KadenceWP\\KadenceBlocks\\Css_Builders\\Sections\\Choice_Section": {
+        "__construct": 3,
+        "write": 1
+    },
+    "KadenceWP\\KadenceBlocks\\Css_Builders\\Sections\\Measure_Section": {
+        "__construct": 2,
+        "write": 1
+    },
+    "KadenceWP\\KadenceBlocks\\Css_Builders\\Sections\\Responsive_Range_Section": {
+        "__construct": 3,
+        "write": 1
+    },
+    "KadenceWP\\KadenceBlocks\\Css_Builders\\Sections\\Selector_Section": {
+        "__construct": 1,
+        "write": 1
+    },
+    "KadenceWP\\KadenceBlocks\\Css_Builders\\Sections\\Static_Section": {
+        "__construct": 2,
+        "write": 1
     }
 }
