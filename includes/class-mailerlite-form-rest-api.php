@@ -3,6 +3,8 @@
  * REST API Mailchimp controller customized for Kadence Form
  */
 
+use KadenceWP\KadenceBlocks\Secrets\Secret_Settings;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -74,7 +76,7 @@ class Kadence_MailerLite_REST_Controller extends WP_REST_Controller {
 	 * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
 	 */
 	public function get_items( $request ) {
-		$api_key    = $request->get_param( self::PROP_API_KEY );
+		$api_key    = Secret_Settings::resolve_key( $request->get_param( self::PROP_API_KEY ), 'kadence_blocks_mailerlite_api' );
 		$end_point  = $request->get_param( self::PROP_END_POINT );
 		$query_args = $request->get_param( self::PROP_QUERY_ARGS );
 		if ( empty( $api_key ) ) {
