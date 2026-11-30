@@ -88,5 +88,16 @@ final class SourceAndConditionTest extends TestCase {
 		$this->assertFalse( Condition::all( [ Condition::filled( 'shown' ), Condition::filled( 'empty' ) ] )->is_met( $scope ) );
 		$this->assertTrue( Condition::any( [ Condition::filled( 'empty' ), Condition::filled( 'shown' ) ] )->is_met( $scope ) );
 		$this->assertFalse( Condition::any( [ Condition::filled( 'empty' ), Condition::missing( 'shown' ) ] )->is_met( $scope ) );
+		$this->assertTrue( Condition::numeric( 'amount' )->is_met( new Scope( [ 'amount' => '5' ] ) ) );
+		$this->assertFalse( Condition::numeric( 'amount' )->is_met( new Scope( [ 'amount' => 'five' ] ) ) );
+		$this->assertTrue( Condition::numeric( 'list', 1 )->is_met( new Scope( [ 'list' => [ 'a', 0 ] ] ) ) );
+		$this->assertFalse( Condition::numeric( 'list', 1 )->is_met( new Scope( [ 'list' => 'text' ] ) ) );
+		$this->assertTrue(
+			Condition::matches(
+				static function ( Scope $scope ) {
+					return 'top' === $scope->get( 'type' );
+				} 
+			)->is_met( $scope ) 
+		);
 	}
 }

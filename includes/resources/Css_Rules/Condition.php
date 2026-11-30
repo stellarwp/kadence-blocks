@@ -10,6 +10,15 @@ namespace KadenceWP\KadenceBlocks\Css_Rules;
 final class Condition {
 
 	/**
+	 * The function of a condition that is checked by a function.
+	 *
+	 * @since TBD
+	 *
+	 * @var callable|null
+	 */
+	private $callback;
+
+	/**
 	 * What the condition checks.
 	 *
 	 * @since TBD
@@ -50,12 +59,14 @@ final class Condition {
 	 *
 	 * @since TBD
 	 *
-	 * @param string $mode       What the condition checks.
-	 * @param string $key        The attribute the condition checks.
-	 * @param mixed  $expected   The value the attribute is compared with.
-	 * @param self[] $conditions The conditions it combines.
+	 * @param string        $mode       What the condition checks.
+	 * @param string        $key        The attribute the condition checks.
+	 * @param mixed         $expected   The value the attribute is compared with.
+	 * @param self[]        $conditions The conditions it combines.
+	 * @param callable|null $callback The function of a condition that is checked by a function.
 	 */
-	private function __construct( string $mode, string $key = '', $expected = null, array $conditions = [] ) {
+	private function __construct( string $mode, string $key = '', $expected = null, array $conditions = [], ?callable $callback = null ) {
+		$this->callback   = $callback;
 		$this->mode       = $mode;
 		$this->key        = $key;
 		$this->expected   = $expected;
@@ -100,6 +111,33 @@ final class Condition {
 	 */
 	public static function is( string $key, $value ): self {
 		return new self( 'is', $key, $value );
+	}
+
+	/**
+	 * Met when the attribute is a number, or when the entry of a list attribute is.
+	 *
+	 * @since TBD
+	 *
+	 * @param string   $key   The attribute.
+	 * @param int|null $index The entry of the list, or null for the attribute itself.
+	 *
+	 * @return self
+	 */
+	public static function numeric( string $key, ?int $index = null ): self {
+		return new self( 'numeric', $key, $index );
+	}
+
+	/**
+	 * Met when a function says so. It takes the scope.
+	 *
+	 * @since TBD
+	 *
+	 * @param callable $callback The function.
+	 *
+	 * @return self
+	 */
+	public static function matches( callable $callback ): self {
+		return new self( 'matches', '', null, [], $callback );
 	}
 
 	/**
@@ -158,6 +196,10 @@ final class Condition {
 				return null === $scope->get( $this->key );
 			case 'is':
 				return $this->expected === $scope->get( $this->key );
+			case 'numeric':
+				return $this->is_numeric_value( $scope );
+			case 'matches':
+				return null !== $this->callback && (bool) ( $this->callback )( $scope );
 			case 'not':
 				return ! $this->conditions[0]->is_met( $scope );
 			case 'all':
@@ -184,5 +226,24 @@ final class Condition {
 		}
 
 		return $met;
+	}
+
+	/**
+	 * Whether the attribute, or its entry, is a number.
+	 *
+	 * @since TBD
+	 *
+	 * @param Scope $scope The attributes.
+	 *
+	 * @return bool
+	 */
+	private function is_numeric_value( Scope $scope ): bool {
+		$value = $scope->get( $this->key );
+
+		if ( null !== $this->expected ) {
+			$value = is_array( $value ) ? ( $value[ $this->expected ] ?? null ) : null;
+		}
+
+		return is_numeric( $value );
 	}
 }

@@ -60,13 +60,13 @@ final class Source {
 	 *
 	 * @since TBD
 	 *
-	 * @param string $desktop The attribute of desktop.
-	 * @param string $tablet  The attribute of tablet.
-	 * @param string $mobile  The attribute of mobile.
+	 * @param string|null $desktop The attribute of desktop, or null when desktop has none.
+	 * @param string|null $tablet  The attribute of tablet, or null when tablet has none.
+	 * @param string|null $mobile  The attribute of mobile, or null when mobile has none.
 	 *
 	 * @return self
 	 */
-	public static function per_device( string $desktop, string $tablet, string $mobile ): self {
+	public static function per_device( ?string $desktop, ?string $tablet, ?string $mobile ): self {
 		return new self( [ $desktop, $tablet, $mobile ], false );
 	}
 

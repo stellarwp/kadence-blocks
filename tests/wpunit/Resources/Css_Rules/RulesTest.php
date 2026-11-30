@@ -280,6 +280,76 @@ final class RulesTest extends TestCase {
 			'attributes' => [],
 			'expected'   => '.a{box-shadow:0 0 4px red;}',
 		];
+		yield 'a fixed value on tablet' => [
+			'rules'      => static function () {
+				return [ Rule::group( '.a', [ Rule::fixed( 'display', 'block', 1 ) ] ) ];
+			},
+			'attributes' => [],
+			'expected'   => '@media all and (max-width: 1024px){.a{display:block;}}',
+		];
+		yield 'rules within the object of an attribute' => [
+			'rules'      => static function () {
+				return [ Rule::group( '.a', [ Rule::within( 'font', [ Rule::value( 'font-style', 'style' ) ] ), Rule::value( 'color', 'color' ) ] ) ];
+			},
+			'attributes' => [
+				'font'  => [ [ 'style' => 'italic' ] ],
+				'color' => 'red',
+			],
+			'expected'   => '.a{font-style:italic;color:red;}',
+		];
+		yield 'rules that apply when a condition is met' => [
+			'rules'      => static function () {
+				return [ Rule::group( '.a', [ Rule::when( Condition::numeric( 'sizes', 1 ), [ Rule::fixed( 'order', '1' ) ] ) ] ) ];
+			},
+			'attributes' => [ 'sizes' => [ 'x', '4' ] ],
+			'expected'   => '.a{order:1;}',
+		];
+		yield 'rules that do not apply when the condition is not met' => [
+			'rules'      => static function () {
+				return [
+					Rule::group(
+						'.a',
+						[
+							Rule::when(
+								Condition::matches(
+									static function () {
+										return false;
+									} 
+								),
+								[ Rule::fixed( 'order', '1' ) ] 
+							),
+						] 
+					),
+				];
+			},
+			'attributes' => [],
+			'expected'   => '',
+		];
+		yield 'the properties of a saved choice, for each device' => [
+			'rules'      => static function () {
+				return [
+					Rule::group(
+						'.a',
+						[
+							Rule::variants(
+								Source::suffixed( 'align' ),
+								[
+									'left' => [ 'justify-content' => 'flex-start' ],
+									'top'  => [ 'display' => 'block' ],
+								],
+								[ 'justify-content' => 'flex-end' ],
+								[ 'justify-content' => 'center' ]
+							),
+						]
+					),
+				];
+			},
+			'attributes' => [
+				'alignTablet' => 'left',
+				'alignMobile' => 'right',
+			],
+			'expected'   => '.a{justify-content:center;}@media all and (max-width: 1024px){.a{justify-content:flex-start;}}@media all and (max-width: 767px){.a{justify-content:flex-end;}}',
+		];
 		yield 'a helper of the CSS builder' => [
 			'rules'      => static function () {
 				return [ Rule::group( '.a', [ Rule::helper( 'render_measure_output', [ 'pad', 'padding' ] ) ] ) ];

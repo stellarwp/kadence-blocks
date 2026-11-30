@@ -5,6 +5,7 @@ namespace KadenceWP\KadenceBlocks\Css_Rules;
 use KadenceWP\KadenceBlocks\Css_Rules\Contracts\Css_Rule;
 use KadenceWP\KadenceBlocks\Css_Rules\Rules\Color;
 use KadenceWP\KadenceBlocks\Css_Rules\Rules\Custom;
+use KadenceWP\KadenceBlocks\Css_Rules\Rules\Fixed;
 use KadenceWP\KadenceBlocks\Css_Rules\Rules\Font_Family;
 use KadenceWP\KadenceBlocks\Css_Rules\Rules\Font_Size;
 use KadenceWP\KadenceBlocks\Css_Rules\Rules\Font_Weight;
@@ -13,6 +14,9 @@ use KadenceWP\KadenceBlocks\Css_Rules\Rules\Length;
 use KadenceWP\KadenceBlocks\Css_Rules\Rules\Shadow;
 use KadenceWP\KadenceBlocks\Css_Rules\Rules\Sides;
 use KadenceWP\KadenceBlocks\Css_Rules\Rules\Value;
+use KadenceWP\KadenceBlocks\Css_Rules\Rules\Variants;
+use KadenceWP\KadenceBlocks\Css_Rules\Rules\When;
+use KadenceWP\KadenceBlocks\Css_Rules\Rules\Within;
 
 /**
  * The short way to write the table of a block: one call for a group and one for each kind of rule.
@@ -111,6 +115,65 @@ final class Rule {
 	 */
 	public static function shadow( Source $source, ?string $fallback = null ): Css_Rule {
 		return new Shadow( $source, $fallback );
+	}
+
+	/**
+	 * A property with a value that never changes.
+	 *
+	 * @since TBD
+	 *
+	 * @param string $property The CSS property.
+	 * @param string $value    The value.
+	 * @param int    $device   The device: 0 for desktop, 1 for tablet and 2 for mobile.
+	 *
+	 * @return Css_Rule
+	 */
+	public static function fixed( string $property, string $value, int $device = 0 ): Css_Rule {
+		return new Fixed( $property, $value, $device );
+	}
+
+	/**
+	 * Rules that read from the object an attribute holds, such as `titleFont`.
+	 *
+	 * @since TBD
+	 *
+	 * @param string     $key   The attribute.
+	 * @param Css_Rule[] $rules The rules.
+	 *
+	 * @return Css_Rule
+	 */
+	public static function within( string $key, array $rules ): Css_Rule {
+		return new Within( $key, $rules );
+	}
+
+	/**
+	 * Rules that apply only when a condition is met. The condition reads the same attributes as the rules.
+	 *
+	 * @since TBD
+	 *
+	 * @param Condition  $condition The condition.
+	 * @param Css_Rule[] $rules     The rules.
+	 *
+	 * @return Css_Rule
+	 */
+	public static function when( Condition $condition, array $rules ): Css_Rule {
+		return new When( $condition, $rules );
+	}
+
+	/**
+	 * The properties that go with a saved choice, such as an alignment.
+	 *
+	 * @since TBD
+	 *
+	 * @param Source|string                        $source Where the choice is saved.
+	 * @param array<string, array<string, string>> $cases  The properties of each choice, by the saved value.
+	 * @param array<string, string>                $other  The properties of a saved choice that is not in the list.
+	 * @param array<string, string>                $when_empty  The properties of desktop when it has no saved choice.
+	 *
+	 * @return Css_Rule
+	 */
+	public static function variants( $source, array $cases, array $other = [], array $when_empty = [] ): Css_Rule {
+		return new Variants( self::source( $source ), $cases, $other, $when_empty );
 	}
 
 	/**
