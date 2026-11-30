@@ -3,10 +3,7 @@
 namespace KadenceWP\KadenceBlocks\Css_Builders;
 
 /**
- * Gives a CSS builder the block name and access to the block's own helpers.
- *
- * The block hands this class a bridge callable that calls the block's public helper methods, so builders never
- * hold the block itself.
+ * The block name and the block's public helpers, for a CSS builder.
  *
  * @since TBD
  */

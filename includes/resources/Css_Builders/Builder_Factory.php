@@ -8,10 +8,7 @@ use ReflectionClass;
 use RuntimeException;
 
 /**
- * Builds the CSS of a block with the builder class made for it.
- *
- * A block's `build_css()` only names its builder and hands over what it was given. The builder class is loaded by the
- * autoloader of the plugin that owns it, so blocks of other plugins work the same way.
+ * Creates and runs the builder class of a block.
  *
  * @since TBD
  */
@@ -38,9 +35,7 @@ final class Builder_Factory {
 		$output = $builder->build( $attributes, $css, $unique_id, $unique_style_id );
 
 		/**
-		 * Fires after the CSS of a block was built, for code that reacts to a block being built, such as loading assets.
-		 *
-		 * The CSS itself is already stored by the CSS builder; changing it is done with the `kadence_blocks_css_sections` filter.
+		 * Fires after the CSS of a block was built.
 		 *
 		 * @since TBD
 		 *
@@ -69,11 +64,9 @@ final class Builder_Factory {
 	 */
 	public static function create( $builder_class, $block, $block_name ) {
 		/**
-		 * Filters the class that builds the CSS of a block, so a plugin can replace the builder of any block.
+		 * Filters the class that builds the CSS of a block.
 		 *
-		 * The class must exist, take a Block_Context in its constructor and have a public `build()` method
-		 * like Block_Builder. A value that is not a usable builder is ignored with a notice and the builder
-		 * of the block runs, so a mistake in a filter does not stop the page.
+		 * It must be a class that takes a Block_Context and has a public `build()` method. Anything else is ignored with a notice.
 		 *
 		 * @since TBD
 		 *

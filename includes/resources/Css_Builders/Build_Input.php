@@ -6,10 +6,7 @@ use Kadence_Blocks_CSS;
 use Kadence_Blocks_Pro_CSS;
 
 /**
- * An immutable bundle of the block attributes, the CSS builder, the ids and the values derived while building.
- *
- * Sections never change the input. A section that works out a value later sections need, such as the base
- * selector, returns a new input from `with()`.
+ * The attributes, CSS builder, ids and derived values of one build. Sections never change it; `with()` returns a copy.
  *
  * @since TBD
  */

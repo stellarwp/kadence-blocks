@@ -7,16 +7,9 @@ use Kadence_Blocks_Pro_CSS;
 use KadenceWP\KadenceBlocks\Css_Builders\Contracts\Section;
 
 /**
- * Builds the CSS of one block by writing its sections, in order, through the shared CSS builder.
+ * Builds the CSS of a block by writing its sections, in order, through the shared CSS builder.
  *
- * A block builder only lists its sections. The sections share one CSS builder, its current selector and its media
- * state, so the order of the list matters.
- *
- * To build the CSS of a block of another plugin, extend this class, return the sections from `sections()`, make the class
- * loadable and call `Builder_Factory::build()` from the block's `build_css()`. Override `applies()` to skip
- * blocks that have nothing to build and `derived()` for values several sections need. Other code can still add or
- * remove sections with the `kadence_blocks_css_sections` filter and replace the whole builder with the
- * `kadence_blocks_css_builder_class` filter.
+ * Extend it and return the sections from `sections()`. Override `applies()` to skip a block and `derived()` for shared values.
  *
  * @since TBD
  */

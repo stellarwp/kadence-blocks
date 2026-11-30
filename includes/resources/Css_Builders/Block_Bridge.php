@@ -5,10 +5,7 @@ namespace KadenceWP\KadenceBlocks\Css_Builders;
 use BadMethodCallException;
 
 /**
- * Calls the public helper methods of one block for a CSS builder.
- *
- * Builders only use what a block exposes publicly; there is no reflection, so a helper a builder needs must be a
- * public method of the block. Asking for anything else fails loudly.
+ * Calls the public helper methods of one block for a CSS builder, and refuses anything else.
  *
  * @since TBD
  */

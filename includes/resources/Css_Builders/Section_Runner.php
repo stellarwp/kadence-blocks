@@ -5,10 +5,7 @@ namespace KadenceWP\KadenceBlocks\Css_Builders;
 use KadenceWP\KadenceBlocks\Css_Builders\Contracts\Section;
 
 /**
- * Runs the sections of one block build, in order, after the `kadence_blocks_css_sections` filter had its say.
- *
- * Every block builder writes its sections through here, so the filter works the same for all of them, in Kadence Blocks,
- * in Kadence Blocks Pro and in blocks of other plugins that build their CSS the same way.
+ * Runs the sections of one build in order, after the `kadence_blocks_css_sections` filter.
  *
  * @since TBD
  */
@@ -31,10 +28,7 @@ final class Section_Runner {
 	}
 
 	/**
-	 * The sections after the filter. Anything in the list that is not a section is dropped, with a notice.
-	 *
-	 * The sections share one CSS builder, its current selector and its media state, so the order matters: a section that
-	 * writes properties needs a selector section before it.
+	 * The sections after the filter. Anything that is not a section is dropped, with a notice.
 	 *
 	 * @since TBD
 	 *
