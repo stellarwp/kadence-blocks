@@ -13,7 +13,7 @@ Block::build_css() -> Builder_Factory::build() -> a Block_Builder -> Section_Run
 
 ## Hooks
 
-Names and arguments only grow. A value that cannot be used raises `_doing_it_wrong` and the default runs.
+Names and arguments only grow. A value that cannot be used raises `_doing_it_wrong` and the default runs. A builder class whose constructor or `build()` takes other arguments is a bug and raises a `TypeError`.
 
 | Hook | Use |
 |---|---|

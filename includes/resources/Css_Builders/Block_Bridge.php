@@ -75,6 +75,6 @@ final class Block_Bridge {
 	 * @return bool
 	 */
 	public function has( $member ): bool {
-		return is_callable( [ $this->block, $member ] );
+		return method_exists( $this->block, $member ) && is_callable( [ $this->block, $member ] );
 	}
 }
