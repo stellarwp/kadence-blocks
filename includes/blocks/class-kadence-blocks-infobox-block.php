@@ -75,7 +75,7 @@ class Kadence_Blocks_Infobox_Block extends Kadence_Blocks_Abstract_Block impleme
 	 *
 	 * @var string[]
 	 */
-	protected $allowed_html_tags = [ 'heading', 'p', 'span', 'div' ];
+	protected $allowed_html_tags = array( 'heading', 'p', 'span', 'div' );
 
 	/**
 	 * Instance Control
