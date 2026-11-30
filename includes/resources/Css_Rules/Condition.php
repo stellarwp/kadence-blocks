@@ -114,6 +114,19 @@ final class Condition {
 	}
 
 	/**
+	 * Met when the attribute is a list.
+	 *
+	 * @since TBD
+	 *
+	 * @param string $key The attribute.
+	 *
+	 * @return self
+	 */
+	public static function list( string $key ): self {
+		return new self( 'list', $key );
+	}
+
+	/**
 	 * Met when the attribute is a number, or when the entry of a list attribute is.
 	 *
 	 * @since TBD
@@ -210,6 +223,8 @@ final class Condition {
 				return null === $scope->get( $this->key );
 			case 'is':
 				return $this->expected === $scope->get( $this->key );
+			case 'list':
+				return is_array( $scope->get( $this->key ) );
 			case 'within':
 				return $this->conditions[0]->is_met( $scope->child( $this->key ) );
 			case 'numeric':

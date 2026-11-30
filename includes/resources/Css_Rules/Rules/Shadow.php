@@ -69,11 +69,9 @@ final class Shadow implements Css_Rule {
 
 		if ( ! isset( $saved[0] ) ) {
 			$this->write_default( $writer );
-
-			return;
+		} else {
+			$saved[0] += [ 'inset' => false ];
 		}
-
-		$saved[0] += [ 'inset' => false ];
 
 		foreach ( $saved as $device => $shadow ) {
 			$writer->property( $device, 'box-shadow', Cast::to_string( $writer->css()->render_shadow( $this->inherit( $shadow, $saved, $device ) ) ) );

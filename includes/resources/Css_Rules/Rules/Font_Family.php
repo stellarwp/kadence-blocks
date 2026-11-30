@@ -33,8 +33,8 @@ final class Font_Family implements Css_Rule {
 
 		$load      = $scope->get( 'loadGoogle' );
 		$is_google = ! empty( $scope->get( 'google' ) ) && ( null === $load || ! empty( $load ) );
-		$variant   = Cast::to_string( $scope->get( 'variant' ) );
-		$subset    = Cast::to_string( $scope->get( 'subset' ) );
+		$variant   = $scope->get( 'variant' ) ?? '';
+		$subset    = $scope->get( 'subset' ) ?? '';
 
 		$writer->property( 0, 'font-family', Cast::to_string( $writer->css()->render_font_family( $family, $is_google, $variant, $subset ) ) );
 	}

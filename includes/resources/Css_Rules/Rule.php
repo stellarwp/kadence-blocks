@@ -237,7 +237,7 @@ final class Rule {
 	 */
 	public static function font(): array {
 		return [
-			new Font_Size( Source::indexed( 'size' ), Unit::attribute( 'sizeType' ) ),
+			new Font_Size( Source::indexed( 'size' ), Unit::attribute( 'sizeType', 'px', true ) ),
 			new Length( 'line-height', Source::indexed( 'lineHeight' ), Unit::attribute( 'lineType', 'px', true ) ),
 			new Length( 'letter-spacing', Source::attribute( 'letterSpacing' ), Unit::fixed( 'px' ) ),
 			new Value( 'text-transform', Source::attribute( 'textTransform' ) ),

@@ -273,6 +273,25 @@ final class RulesTest extends TestCase {
 			],
 			'expected'   => '.a{box-shadow:1px 2px 3px 0px rgba(0, 0, 0, 0.2);}@media all and (max-width: 1024px){.a{box-shadow:5px 2px 3px 0px rgba(0, 0, 0, 0.2);}}',
 		];
+		yield 'a tablet shadow saved without a desktop shadow' => [
+			'rules'      => static function () {
+				return [ Rule::group( '.a', [ Rule::shadow( Source::per_device( 'shadow', 'tabletShadow', 'mobileShadow' ) ) ] ) ];
+			},
+			'attributes' => [
+				'tabletShadow' => [
+					[
+						'color'   => '#000000',
+						'opacity' => 0.2,
+						'hOffset' => 5,
+						'vOffset' => 6,
+						'blur'    => 3,
+						'spread'  => 0,
+						'inset'   => false,
+					],
+				],
+			],
+			'expected'   => '@media all and (max-width: 1024px){.a{box-shadow:5px 6px 3px 0px rgba(0, 0, 0, 0.2);}}',
+		];
 		yield 'the default shadow when none is saved' => [
 			'rules'      => static function () {
 				return [ Rule::group( '.a', [ Rule::shadow( Source::per_device( 'shadow', 'tabletShadow', 'mobileShadow' ), '0 0 4px red' ) ] ) ];
