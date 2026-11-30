@@ -17,6 +17,7 @@ use KadenceWP\KadenceBlocks\Css_Rules\Scope;
 use KadenceWP\KadenceBlocks\Css_Rules\Source;
 use KadenceWP\KadenceBlocks\Css_Rules\Unit;
 use KadenceWP\KadenceBlocks\Css_Rules\Writer;
+use KadenceWP\KadenceBlocks\Utils\Cast;
 use KadenceWP\KadenceBlocks\Site_Styles\Contracts\Legacy_Group_Attributes;
 use KadenceWP\KadenceBlocks\Site_Styles\Contracts\Supports_Site_Styles;
 
@@ -135,7 +136,7 @@ class Kadence_Blocks_Infobox_Block extends Kadence_Blocks_Abstract_Block impleme
 			return ! empty( $style->get( 'borderRadius' ) ) && is_array( $style->get( 'padding' ) ) && array_filter( $style->get( 'padding' ), 'is_numeric' ) !== [] && max( $style->get( 'padding' ) ) > 0;
 		};
 		$image_ratio_from_size     = static function ( Scope $scope, Writer $writer ): void {
-			$writer->property( 0, 'padding-bottom', round( ( absint( $scope->get( 'height' ) ) / max( 1, absint( $scope->get( 'width' ) ) ) ) * 100, 4 ) . '%' );
+			$writer->property( 0, 'padding-bottom', round( ( absint( Cast::to_string( $scope->get( 'height' ) ) ) / max( 1, absint( Cast::to_string( $scope->get( 'width' ) ) ) ) ) * 100, 4 ) . '%' );
 		};
 		$border_shadow             = static function ( Scope $scope, Writer $writer ): void {
 			if ( is_array( $scope->get( 'borderWidth' ) ) ) {
@@ -641,6 +642,7 @@ class Kadence_Blocks_Infobox_Block extends Kadence_Blocks_Abstract_Block impleme
 			),
 		];
 
+		// @phpstan-ignore argument.type (The documented type of $css, inherited from Kadence_Blocks_Abstract_Block, is a string.)
 		return Css_Rules::build(
 			$this->block_name,
 			$attributes,
