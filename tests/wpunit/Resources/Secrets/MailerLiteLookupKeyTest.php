@@ -102,15 +102,44 @@ final class MailerLiteLookupKeyTest extends TestCase {
 	}
 
 	/**
+	 * The stored key is refused for any endpoint other than the editor lookups, and nothing is sent.
+	 *
+	 * @return void
+	 */
+	public function testStoredKeyIsRefusedForOtherEndpoints(): void {
+		update_option( 'kadence_blocks_mailerlite_api', 'stored-key-1234' );
+
+		$data = $this->lookup( null, 'subscribers' );
+
+		$this->assertIsArray( $data );
+		$this->assertSame( 'rest_kb_mailerlite_endpoint_forbidden', $data['code'] );
+		$this->assertNull( $this->sent_key );
+	}
+
+	/**
+	 * A key the editor typed in can still reach other endpoints, since it is not the stored secret.
+	 *
+	 * @return void
+	 */
+	public function testEnteredKeyIsNotLimitedToEditorEndpoints(): void {
+		update_option( 'kadence_blocks_mailerlite_api', 'stored-key-1234' );
+
+		$this->lookup( 'entered-key-9999', 'subscribers' );
+
+		$this->assertSame( 'entered-key-9999', $this->sent_key );
+	}
+
+	/**
 	 * Dispatches an internal MailerLite lookup request.
 	 *
-	 * @param string|null $api_key The key to send, or null to send none.
+	 * @param string|null $api_key  The key to send, or null to send none.
+	 * @param string      $endpoint The MailerLite endpoint to request.
 	 *
 	 * @return array<mixed>|string The lookup response data.
 	 */
-	private function lookup( ?string $api_key ) {
+	private function lookup( ?string $api_key, string $endpoint = 'groups' ) {
 		$request = new WP_REST_Request( 'GET', '/kb-mailerlite/v1/get' );
-		$request->set_param( 'endpoint', 'groups' );
+		$request->set_param( 'endpoint', $endpoint );
 
 		if ( null !== $api_key ) {
 			$request->set_param( 'apikey', $api_key );
