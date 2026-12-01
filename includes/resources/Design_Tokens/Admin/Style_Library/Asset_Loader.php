@@ -108,11 +108,14 @@ final class Asset_Loader {
 			'all'
 		);
 
-		$theme_palette     = $this->theme_palette->all();
-		$theme_palette_css = $this->theme_palette->css( $theme_palette );
+		/*
+		 * The screen prints none of the theme's color variables, so a preset set to a theme color would preview as no
+		 * color. WordPress's own variables, custom properties included, match what the front end defines.
+		 */
+		$variables = wp_get_global_stylesheet( [ 'variables' ] );
 
-		if ( $theme_palette_css !== '' ) {
-			wp_add_inline_style( self::SCRIPT_HANDLE, $theme_palette_css );
+		if ( $variables !== '' ) {
+			wp_add_inline_style( self::SCRIPT_HANDLE, $variables );
 		}
 
 		wp_localize_script(
@@ -120,7 +123,7 @@ final class Asset_Loader {
 			'kadenceStyleLibraryParams',
 			[
 				'pluginVersion' => KADENCE_BLOCKS_VERSION,
-				'themePalette'  => $theme_palette,
+				'themePalette'  => $this->theme_palette->all(),
 			]
 		);
 

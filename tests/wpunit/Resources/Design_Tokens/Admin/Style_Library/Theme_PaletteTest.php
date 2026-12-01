@@ -43,6 +43,7 @@ final class Theme_PaletteTest extends TestCase {
 	 */
 	protected function tearDown(): void {
 		remove_all_filters( 'wp_theme_json_data_theme' );
+		remove_all_filters( 'wp_theme_json_data_user' );
 		remove_all_filters( 'kadence_blocks_is_kadence_theme' );
 		remove_all_filters( 'kadence_blocks_is_fse_mode' );
 		WP_Theme_JSON_Resolver::clean_cached_data();
@@ -139,7 +140,7 @@ final class Theme_PaletteTest extends TestCase {
 			]
 		);
 
-		$this->assertSame( 'var(--wp--preset--color--theme-palette1)', $this->theme_palette->all()[0]['value'] );
+		$this->assertSame( 'var(--wp--preset--color--theme-palette-1)', $this->theme_palette->all()[0]['value'] );
 	}
 
 	/**
@@ -160,7 +161,7 @@ final class Theme_PaletteTest extends TestCase {
 			]
 		);
 
-		$this->assertSame( 'var(--wp--preset--color--theme-palette1)', $this->theme_palette->all()[0]['value'] );
+		$this->assertSame( 'var(--wp--preset--color--theme-palette-1)', $this->theme_palette->all()[0]['value'] );
 	}
 
 	/**
@@ -209,11 +210,31 @@ final class Theme_PaletteTest extends TestCase {
 	}
 
 	/**
-	 * A color stored as a variable reference gets a custom property so it has a value on the Style Library screen.
+	 * A color's variable reference splits digits from letters, the way WordPress names the variable it generates.
 	 *
 	 * @return void
 	 */
-	public function testCssDeclaresAVariableForAColorStoredAsAVariableReference(): void {
+	public function testAValueSplitsDigitsFromLettersInTheVariableName(): void {
+		add_filter( 'kadence_blocks_is_kadence_theme', '__return_false' );
+		$this->set_theme_palette(
+			[
+				[
+					'slug'  => 'base2',
+					'name'  => 'Base 2',
+					'color' => '#112233',
+				],
+			]
+		);
+
+		$this->assertSame( 'var(--wp--preset--color--base-2)', $this->theme_palette->all()[0]['value'] );
+	}
+
+	/**
+	 * A color the site's own palette redefines under the same slug takes that color, as in the generated CSS.
+	 *
+	 * @return void
+	 */
+	public function testASitePaletteColorOverridesAThemeColorWithTheSameSlug(): void {
 		add_filter( 'kadence_blocks_is_kadence_theme', '__return_false' );
 		$this->set_theme_palette(
 			[
@@ -225,53 +246,21 @@ final class Theme_PaletteTest extends TestCase {
 				[
 					'slug'  => 'ink',
 					'name'  => 'Ink',
-					'color' => 'rgb(0 0 0 / 50%)',
+					'color' => '#000000',
 				],
 			]
 		);
-
-		$this->assertSame( ':root{--wp--preset--color--brand:#112233;--wp--preset--color--ink:rgb(0 0 0 / 50%);}', $this->theme_palette->css( $this->theme_palette->all() ) );
-	}
-
-	/**
-	 * A color a token owns needs no variable, since the Style Library already resolves tokens.
-	 *
-	 * @return void
-	 */
-	public function testCssSkipsAColorStoredAsATokenAlias(): void {
-		add_filter( 'kadence_blocks_is_kadence_theme', '__return_true' );
-		add_filter( 'kadence_blocks_is_fse_mode', '__return_false' );
-		$this->set_theme_palette(
-			[
-				[
-					'slug'  => 'theme-palette1',
-					'name'  => 'Accent',
-					'color' => '#3182ce',
-				],
-			]
-		);
-
-		$this->assertSame( '', $this->theme_palette->css( $this->theme_palette->all() ) );
-	}
-
-	/**
-	 * A color value that is not plain CSS is left out of the stylesheet.
-	 *
-	 * @return void
-	 */
-	public function testCssSkipsAColorThatIsNotPlainCss(): void {
-		add_filter( 'kadence_blocks_is_kadence_theme', '__return_false' );
-		$this->set_theme_palette(
+		$this->set_site_palette(
 			[
 				[
 					'slug'  => 'brand',
 					'name'  => 'Brand',
-					'color' => '#112233;}body{display:none',
+					'color' => '#445566',
 				],
 			]
 		);
 
-		$this->assertSame( '', $this->theme_palette->css( $this->theme_palette->all() ) );
+		$this->assertSame( [ '#445566', '#000000' ], array_column( $this->theme_palette->all(), 'color' ) );
 	}
 
 	/**
@@ -320,6 +309,28 @@ final class Theme_PaletteTest extends TestCase {
 				$data['settings']['color']['palette'] = $palette;
 
 				return new WP_Theme_JSON_Data( $data, 'theme' );
+			}
+		);
+
+		WP_Theme_JSON_Resolver::clean_cached_data();
+	}
+
+	/**
+	 * Sets the colors of the site's own palette, which WordPress layers over the theme's.
+	 *
+	 * @param array<int, array<string, string>> $palette The site palette entries.
+	 *
+	 * @return void
+	 */
+	private function set_site_palette( array $palette ): void {
+		add_filter(
+			'wp_theme_json_data_user',
+			static function ( WP_Theme_JSON_Data $theme_json ) use ( $palette ): WP_Theme_JSON_Data {
+				$data = $theme_json->get_data();
+
+				$data['settings']['color']['palette']['custom'] = $palette;
+
+				return new WP_Theme_JSON_Data( $data, 'custom' );
 			}
 		);
 

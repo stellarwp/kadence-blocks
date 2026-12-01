@@ -67,4 +67,35 @@ final class Asset_LoaderTest extends TestCase {
 		$this->assertStringContainsString( 'kadenceStyleLibraryParams', $data );
 		$this->assertStringContainsString( '"themePalette":[{"slug":"brand","name":"Brand","color":"#112233","value":"var(--wp--preset--color--brand)"}]', $data );
 	}
+
+	/**
+	 * The enqueued stylesheet carries WordPress's own color variables, so a stored theme color has a value to preview.
+	 *
+	 * @return void
+	 */
+	public function testEnqueueAddsTheWordPressColorVariables(): void {
+		add_filter(
+			'wp_theme_json_data_theme',
+			static function ( WP_Theme_JSON_Data $theme_json ): WP_Theme_JSON_Data {
+				$data = $theme_json->get_data();
+
+				$data['settings']['color']['palette'] = [
+					[
+						'slug'  => 'brand2',
+						'name'  => 'Brand 2',
+						'color' => '#112233',
+					],
+				];
+
+				return new WP_Theme_JSON_Data( $data, 'theme' );
+			}
+		);
+		WP_Theme_JSON_Resolver::clean_cached_data();
+
+		$this->container->get( Asset_Loader::class )->enqueue();
+
+		$inline = implode( '', (array) wp_styles()->get_data( Asset_Loader::get_script_handle(), 'after' ) );
+
+		$this->assertStringContainsString( '--wp--preset--color--brand-2: #112233', $inline );
+	}
 }

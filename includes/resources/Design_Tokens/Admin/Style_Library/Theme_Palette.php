@@ -39,15 +39,6 @@ final class Theme_Palette {
 	private const THEME_SLOT_PATTERN = '/^theme-(palette\d+)$/';
 
 	/**
-	 * Matches a color that is safe to print into a stylesheet: hex, a keyword or a CSS color function.
-	 *
-	 * @since TBD
-	 *
-	 * @var string
-	 */
-	private const SAFE_COLOR_PATTERN = '/^[a-z0-9#(),.%\/\s-]+$/i';
-
-	/**
 	 * The palette catalog, source of the slot to token alias map.
 	 *
 	 * @since TBD
@@ -68,7 +59,8 @@ final class Theme_Palette {
 	/**
 	 * The active theme's palette colors, in the theme's own order.
 	 *
-	 * A slug is interpolated into a CSS variable name, so only letters, digits and hyphens are accepted.
+	 * A slug is interpolated into a CSS variable name, so only letters, digits and hyphens are accepted. A color
+	 * the site's own palette redefines under the same slug takes that value, as it does in the generated CSS.
 	 *
 	 * @since TBD
 	 *
@@ -83,6 +75,7 @@ final class Theme_Palette {
 		}
 
 		$slots   = $this->slot_aliases();
+		$custom  = $this->custom_colors();
 		$entries = [];
 
 		foreach ( $palette as $entry ) {
@@ -91,7 +84,7 @@ final class Theme_Palette {
 			}
 
 			$slug  = Cast::to_string( $entry['slug'] ?? '' );
-			$color = Cast::to_string( $entry['color'] ?? '' );
+			$color = $custom[ $slug ] ?? Cast::to_string( $entry['color'] ?? '' );
 
 			if ( $color === '' || preg_match( '/^[a-z0-9-]+$/i', $slug ) !== 1 ) {
 				continue;
@@ -111,32 +104,6 @@ final class Theme_Palette {
 	}
 
 	/**
-	 * The CSS custom properties that give a stored theme color reference a value on the Style Library screen.
-	 *
-	 * The screen does not print the theme's color variables, so a preset set to a theme color would otherwise
-	 * preview as no color.
-	 *
-	 * @since TBD
-	 *
-	 * @param array<int, array{slug: string, name: string, color: string, value: string}> $entries The entries from {@see all()}.
-	 *
-	 * @return string A `:root` rule, or an empty string when no color needs a variable.
-	 */
-	public function css( array $entries ): string {
-		$declarations = '';
-
-		foreach ( $entries as $entry ) {
-			if ( strpos( $entry['value'], 'var(' ) !== 0 || preg_match( self::SAFE_COLOR_PATTERN, $entry['color'] ) !== 1 ) {
-				continue;
-			}
-
-			$declarations .= self::PRESET_VARIABLE_PREFIX . $entry['slug'] . ':' . $entry['color'] . ';';
-		}
-
-		return $declarations === '' ? '' : ':root{' . $declarations . '}';
-	}
-
-	/**
 	 * The value a picker stores for a theme color.
 	 *
 	 * @since TBD
@@ -151,7 +118,54 @@ final class Theme_Palette {
 			return $slots[ $match[1] ];
 		}
 
-		return 'var(' . self::PRESET_VARIABLE_PREFIX . $slug . ')';
+		return 'var(' . $this->variable_name( $slug ) . ')';
+	}
+
+	/**
+	 * The CSS custom property WordPress generates for a theme color, which splits digits from letters
+	 * (`theme-palette1` becomes `theme-palette-1`).
+	 *
+	 * @since TBD
+	 *
+	 * @param string $slug The theme color's slug.
+	 *
+	 * @return string The custom property name.
+	 */
+	private function variable_name( string $slug ): string {
+		return self::PRESET_VARIABLE_PREFIX . _wp_to_kebab_case( $slug );
+	}
+
+	/**
+	 * The colors the site's own palette defines, by slug. Where a slug is also a theme color, WordPress gives
+	 * these precedence when it generates the color variables.
+	 *
+	 * @since TBD
+	 *
+	 * @return array<string, string> Slug => color.
+	 */
+	private function custom_colors(): array {
+		$palette = wp_get_global_settings( [ 'color', 'palette', 'custom' ] );
+
+		if ( ! is_array( $palette ) ) {
+			return [];
+		}
+
+		$colors = [];
+
+		foreach ( $palette as $entry ) {
+			if ( ! is_array( $entry ) ) {
+				continue;
+			}
+
+			$slug  = Cast::to_string( $entry['slug'] ?? '' );
+			$color = Cast::to_string( $entry['color'] ?? '' );
+
+			if ( $slug !== '' && $color !== '' ) {
+				$colors[ $slug ] = $color;
+			}
+		}
+
+		return $colors;
 	}
 
 	/**
