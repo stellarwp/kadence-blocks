@@ -335,6 +335,67 @@ class ColorPaletteInjectionTest extends KadenceBlocksTestCase {
 	}
 
 	/**
+	 * A theme.json palette is never filtered against itself, so every entry the theme defines survives the merge.
+	 *
+	 * @return void
+	 */
+	public function test_theme_json_keeps_every_entry_the_theme_defines(): void {
+		$theme_palette = [
+			[
+				'color' => '#111111',
+				'name'  => 'Theme One',
+				'slug'  => 'theme-palette1',
+			],
+			[
+				'color' => '#222222',
+				'name'  => 'Theme Own',
+				'slug'  => 'palette1',
+			],
+		];
+
+		$data = Kadence_Blocks_Settings::get_instance()->load_color_palette_theme_json(
+			new WP_Theme_JSON_Data(
+				[
+					'version'  => 2,
+					'settings' => [ 'color' => [ 'palette' => [ 'theme' => $theme_palette ] ] ],
+				],
+				'theme'
+			)
+		)->get_data();
+
+		$slugs = array_column( $data['settings']['color']['palette']['theme'], 'slug' );
+
+		$this->assertSame( [ 'theme-palette1', 'palette1' ], array_slice( $slugs, 0, 2 ) );
+	}
+
+	/**
+	 * A non-Kadence theme's theme support palette keeps a distinct color that happens to use a palette slot slug.
+	 *
+	 * @return void
+	 */
+	public function test_theme_json_keeps_a_distinct_theme_support_color_off_the_kadence_theme(): void {
+		add_theme_support(
+			'editor-color-palette',
+			[
+				[
+					'color' => '#111111',
+					'name'  => 'Theme One',
+					'slug'  => 'theme-palette1',
+				],
+				[
+					'color' => '#222222',
+					'name'  => 'Theme Own',
+					'slug'  => 'palette1',
+				],
+			]
+		);
+
+		$data = Kadence_Blocks_Settings::get_instance()->load_color_palette_theme_json( new WP_Theme_JSON_Data( [ 'version' => 2 ], 'theme' ) )->get_data();
+
+		$this->assertSame( [ 'theme-palette1', 'palette1' ], array_slice( array_column( $data['settings']['color']['palette']['theme'], 'slug' ), 0, 2 ) );
+	}
+
+	/**
 	 * In the Kadence theme's Full Site Editing mode the theme.json palette is left exactly as the theme defines it.
 	 *
 	 * @return void

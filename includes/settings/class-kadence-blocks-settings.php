@@ -483,13 +483,15 @@ class Kadence_Blocks_Settings {
 						$theme_support = get_theme_support( 'editor-color-palette' );
 						if ( is_array( $theme_support ) && ! empty( $theme_support[0] ) ) {
 							$existing_theme = $theme_support[0];
+							// Only the Kadence theme's fallback can carry the stored paletteN copies; another theme's own entries stay.
+							if ( kadence_blocks_is_kadence_theme() ) {
+								$existing_theme = $this->without_theme_slots( $existing_theme, $existing_theme );
+							}
 						}
 					}
 
 					// The Kadence theme defines these slots as theme-paletteN, so the stored paletteN copies would list each color twice.
-					// The theme support fallback can already carry the stored copies, so both sides are filtered.
-					$san_palette    = $this->without_theme_slots( $san_palette, $existing_theme );
-					$existing_theme = $this->without_theme_slots( $existing_theme, $existing_theme );
+					$san_palette = $this->without_theme_slots( $san_palette, $existing_theme );
 
 					// Merge custom colors with theme palette.
 					$merged_palette = array_merge( $existing_theme, $san_palette );
