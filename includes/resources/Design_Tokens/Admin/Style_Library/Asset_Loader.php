@@ -41,12 +41,24 @@ final class Asset_Loader {
 	private Asset $asset;
 
 	/**
-	 * @since 3.8.0
+	 * The active theme's palette, offered by the color pickers.
 	 *
-	 * @param Asset $asset Resolves plugin asset URLs and webpack metadata.
+	 * @since TBD
+	 *
+	 * @var Theme_Palette
 	 */
-	public function __construct( Asset $asset ) {
-		$this->asset = $asset;
+	private Theme_Palette $theme_palette;
+
+	/**
+	 * @since 3.8.0
+	 * @since TBD Added the theme palette.
+	 *
+	 * @param Asset         $asset         Resolves plugin asset URLs and webpack metadata.
+	 * @param Theme_Palette $theme_palette The active theme's palette, offered by the color pickers.
+	 */
+	public function __construct( Asset $asset, Theme_Palette $theme_palette ) {
+		$this->asset         = $asset;
+		$this->theme_palette = $theme_palette;
 	}
 
 	/**
@@ -96,11 +108,19 @@ final class Asset_Loader {
 			'all'
 		);
 
+		$theme_palette     = $this->theme_palette->all();
+		$theme_palette_css = $this->theme_palette->css( $theme_palette );
+
+		if ( $theme_palette_css !== '' ) {
+			wp_add_inline_style( self::SCRIPT_HANDLE, $theme_palette_css );
+		}
+
 		wp_localize_script(
 			self::SCRIPT_HANDLE,
 			'kadenceStyleLibraryParams',
 			[
 				'pluginVersion' => KADENCE_BLOCKS_VERSION,
+				'themePalette'  => $theme_palette,
 			]
 		);
 
