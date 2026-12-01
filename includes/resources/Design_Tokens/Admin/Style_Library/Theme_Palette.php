@@ -84,7 +84,7 @@ final class Theme_Palette {
 			}
 
 			$slug  = Cast::to_string( $entry['slug'] ?? '' );
-			$color = $custom[ $slug ] ?? Cast::to_string( $entry['color'] ?? '' );
+			$color = $custom[ _wp_to_kebab_case( $slug ) ] ?? Cast::to_string( $entry['color'] ?? '' );
 
 			if ( $color === '' || preg_match( '/^[a-z0-9-]+$/i', $slug ) !== 1 ) {
 				continue;
@@ -136,12 +136,13 @@ final class Theme_Palette {
 	}
 
 	/**
-	 * The colors the site's own palette defines, by slug. Where a slug is also a theme color, WordPress gives
-	 * these precedence when it generates the color variables.
+	 * The colors the site's own palette defines, by normalized slug (as in the color's CSS variable name), so
+	 * `brand2` and `brand-2` meet. Where a slug is also a theme color, WordPress gives these precedence when it
+	 * generates the color variables.
 	 *
 	 * @since TBD
 	 *
-	 * @return array<string, string> Slug => color.
+	 * @return array<string, string> Normalized slug => color.
 	 */
 	private function custom_colors(): array {
 		$palette = wp_get_global_settings( [ 'color', 'palette', 'custom' ] );
@@ -161,7 +162,7 @@ final class Theme_Palette {
 			$color = Cast::to_string( $entry['color'] ?? '' );
 
 			if ( $slug !== '' && $color !== '' ) {
-				$colors[ $slug ] = $color;
+				$colors[ _wp_to_kebab_case( $slug ) ] = $color;
 			}
 		}
 

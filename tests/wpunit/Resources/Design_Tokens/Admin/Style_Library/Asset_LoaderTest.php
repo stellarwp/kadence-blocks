@@ -98,4 +98,37 @@ final class Asset_LoaderTest extends TestCase {
 
 		$this->assertStringContainsString( '--wp--preset--color--brand-2: #112233', $inline );
 	}
+
+	/**
+	 * A theme color that points at a theme.json custom property gets that property defined in the enqueued stylesheet.
+	 *
+	 * @return void
+	 */
+	public function testEnqueueDefinesACustomPropertyAThemeColorReferences(): void {
+		add_filter(
+			'wp_theme_json_data_theme',
+			static function ( WP_Theme_JSON_Data $theme_json ): WP_Theme_JSON_Data {
+				$data = $theme_json->get_data();
+
+				$data['settings']['custom']['brand']  = '#778899';
+				$data['settings']['color']['palette'] = [
+					[
+						'slug'  => 'brand',
+						'name'  => 'Brand',
+						'color' => 'var(--wp--custom--brand)',
+					],
+				];
+
+				return new WP_Theme_JSON_Data( $data, 'theme' );
+			}
+		);
+		WP_Theme_JSON_Resolver::clean_cached_data();
+
+		$this->container->get( Asset_Loader::class )->enqueue();
+
+		$inline = implode( '', (array) wp_styles()->get_data( Asset_Loader::get_script_handle(), 'after' ) );
+
+		$this->assertStringContainsString( '--wp--preset--color--brand: var(--wp--custom--brand)', $inline );
+		$this->assertStringContainsString( '--wp--custom--brand: #778899', $inline );
+	}
 }

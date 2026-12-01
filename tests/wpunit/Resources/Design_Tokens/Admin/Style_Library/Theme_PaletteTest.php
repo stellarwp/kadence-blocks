@@ -264,6 +264,35 @@ final class Theme_PaletteTest extends TestCase {
 	}
 
 	/**
+	 * A site palette color whose slug differs from the theme color's only by digit hyphenation still overrides it.
+	 *
+	 * @return void
+	 */
+	public function testASitePaletteColorOverridesAThemeColorWithTheSameVariableName(): void {
+		add_filter( 'kadence_blocks_is_kadence_theme', '__return_false' );
+		$this->set_theme_palette(
+			[
+				[
+					'slug'  => 'brand2',
+					'name'  => 'Brand 2',
+					'color' => '#112233',
+				],
+			]
+		);
+		$this->set_site_palette(
+			[
+				[
+					'slug'  => 'brand-2',
+					'name'  => 'Brand 2',
+					'color' => '#445566',
+				],
+			]
+		);
+
+		$this->assertSame( [ '#445566' ], array_column( $this->theme_palette->all(), 'color' ) );
+	}
+
+	/**
 	 * @return Generator
 	 */
 	public function unusableEntryProvider(): Generator {
