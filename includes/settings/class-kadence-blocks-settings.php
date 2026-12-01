@@ -416,7 +416,10 @@ class Kadence_Blocks_Settings {
 				$settings['colors'] = $newpalette;
 				if ( function_exists( 'get_block_editor_settings' ) ) {
 					if ( isset( $settings['__experimentalFeatures']['color']['palette']['theme'] ) && is_array( $settings['__experimentalFeatures']['color']['palette']['theme'] ) ) {
-						$san_palette = $this->without_theme_slots( $san_palette, $settings['__experimentalFeatures']['color']['palette']['theme'] );
+						// Override mode keeps every stored entry; only merge mode drops the slots the theme already defines.
+						if ( ! is_array( $palette ) || ! isset( $palette['override'] ) || true !== $palette['override'] ) {
+							$san_palette = $this->without_theme_slots( $san_palette, $settings['__experimentalFeatures']['color']['palette']['theme'] );
+						}
 						$newpalette = array_merge( $settings['__experimentalFeatures']['color']['palette']['theme'], $san_palette );
 						$newpalette = array_values( array_map( 'unserialize', array_unique( array_map( 'serialize', $newpalette ) ) ) );
 					}
@@ -484,7 +487,9 @@ class Kadence_Blocks_Settings {
 					}
 
 					// The Kadence theme defines these slots as theme-paletteN, so the stored paletteN copies would list each color twice.
-					$san_palette = $this->without_theme_slots( $san_palette, $existing_theme );
+					// The theme support fallback can already carry the stored copies, so both sides are filtered.
+					$san_palette    = $this->without_theme_slots( $san_palette, $existing_theme );
+					$existing_theme = $this->without_theme_slots( $existing_theme, $existing_theme );
 
 					// Merge custom colors with theme palette.
 					$merged_palette = array_merge( $existing_theme, $san_palette );

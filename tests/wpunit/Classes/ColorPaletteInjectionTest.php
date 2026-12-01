@@ -274,6 +274,67 @@ class ColorPaletteInjectionTest extends KadenceBlocksTestCase {
 	}
 
 	/**
+	 * With "Use only Custom Colors" on, the block editor settings keep every stored slot even when the theme palette defines its theme- counterpart.
+	 *
+	 * @return void
+	 */
+	public function test_editor_settings_keep_every_stored_slot_in_override_mode_when_the_theme_defines_the_slot(): void {
+		add_filter( 'kadence_blocks_is_kadence_theme', static fn() => true );
+		$this->store_palette_override();
+
+		$settings = Kadence_Blocks_Settings::get_instance()->load_color_palette_editor_settings(
+			[
+				'colors'                 => [],
+				'__experimentalFeatures' => [
+					'color' => [
+						'palette' => [
+							'theme' => [
+								[
+									'color' => 'var(--global-palette1)',
+									'name'  => 'Accent',
+									'slug'  => 'theme-palette1',
+								],
+							],
+						],
+					],
+				],
+			]
+		);
+
+		$slugs = array_column( $settings['__experimentalFeatures']['color']['palette']['theme'], 'slug' );
+
+		$this->assertSame( [ self::LEGACY_SLUG, 'palette1', 'palette15' ], array_values( array_intersect( $slugs, [ self::LEGACY_SLUG, 'palette1', 'palette15' ] ) ) );
+	}
+
+	/**
+	 * When theme.json has no palette, the theme support fallback that already holds a stored slot is deduplicated too.
+	 *
+	 * @return void
+	 */
+	public function test_theme_json_drops_a_stored_slot_already_in_the_theme_support_fallback(): void {
+		add_filter( 'kadence_blocks_is_kadence_theme', static fn() => true );
+		add_theme_support(
+			'editor-color-palette',
+			[
+				[
+					'color' => 'var(--global-palette1)',
+					'name'  => 'Accent',
+					'slug'  => 'theme-palette1',
+				],
+				[
+					'color' => '#3182CE',
+					'name'  => 'Brand Primary',
+					'slug'  => 'palette1',
+				],
+			]
+		);
+
+		$data = Kadence_Blocks_Settings::get_instance()->load_color_palette_theme_json( new WP_Theme_JSON_Data( [ 'version' => 2 ], 'theme' ) )->get_data();
+
+		$this->assertSame( [ 'theme-palette1', self::LEGACY_SLUG, 'palette15' ], array_column( $data['settings']['color']['palette']['theme'], 'slug' ) );
+	}
+
+	/**
 	 * In the Kadence theme's Full Site Editing mode the theme.json palette is left exactly as the theme defines it.
 	 *
 	 * @return void
