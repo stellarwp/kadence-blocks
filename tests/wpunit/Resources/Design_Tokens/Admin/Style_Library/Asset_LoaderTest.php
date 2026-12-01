@@ -66,6 +66,5 @@ final class Asset_LoaderTest extends TestCase {
 		$this->assertIsString( $data );
 		$this->assertStringContainsString( 'kadenceStyleLibraryParams', $data );
 		$this->assertStringContainsString( '"themePalette":[{"slug":"brand","name":"Brand","color":"#112233","value":"var(--wp--preset--color--brand)"}]', $data );
-
 	}
 }
