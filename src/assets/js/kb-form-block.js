@@ -369,18 +369,23 @@
 				return Promise.resolve(input.value);
 			}
 			return new Promise(function (resolve) {
+				// Let the server decide on the existing token if reCAPTCHA fails or never answers.
+				const done = function () {
+					clearTimeout(timer);
+					resolve(input.value);
+				};
+				const timer = setTimeout(done, 5000);
 				grecaptcha.ready(function () {
-					Promise.resolve(grecaptcha.execute(siteKey, { action: 'kb_form' }))
+					new Promise(function (resolveExecute) {
+						resolveExecute(grecaptcha.execute(siteKey, { action: 'kb_form' }));
+					})
 						.then(function (token) {
 							if (token) {
 								input.value = token;
 							}
-							resolve(input.value);
+							done();
 						})
-						.catch(function () {
-							// Let the server decide on the existing token.
-							resolve(input.value);
-						});
+						.catch(done);
 				});
 			});
 		},

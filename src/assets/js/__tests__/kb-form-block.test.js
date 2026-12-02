@@ -125,6 +125,36 @@ describe('kb-form-block reCAPTCHA v3', () => {
 		expect(sent[0].get('recaptcha_response')).toBe('stale-token');
 	});
 
+	it('sends the existing token when reCAPTCHA never answers', async () => {
+		jest.useFakeTimers();
+		const grecaptcha = {
+			ready: jest.fn((callback) => callback()),
+			execute: jest.fn(() => new Promise(() => {})),
+		};
+		const { form, sent } = setup(grecaptcha);
+
+		form.dispatchEvent(new Event('submit', { cancelable: true }));
+		await jest.advanceTimersByTimeAsync(5000);
+		jest.useRealTimers();
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0].get('recaptcha_response')).toBe('stale-token');
+	});
+
+	it('skips the refresh for forms without a v3 token field', async () => {
+		const grecaptcha = {
+			ready: jest.fn((callback) => callback()),
+			execute: jest.fn(() => Promise.resolve('fresh-token')),
+		};
+		const { form, sent } = setup(grecaptcha, '');
+
+		await submit(form);
+
+		expect(grecaptcha.execute).not.toHaveBeenCalled();
+		expect(sent).toHaveLength(1);
+		expect(sent[0].has('recaptcha_response')).toBe(false);
+	});
+
 	it('submits without reCAPTCHA when the library is not loaded', async () => {
 		const { form, sent } = setup();
 
