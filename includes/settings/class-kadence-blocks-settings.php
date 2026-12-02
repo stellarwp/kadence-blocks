@@ -1838,7 +1838,7 @@ class Kadence_Blocks_Settings {
 				continue;
 			}
 
-			if ( 0 === strpos( $entry['slug'], $theme_prefix ) ) {
+			if ( str_starts_with( $entry['slug'], $theme_prefix ) ) {
 				$theme_slots[ substr( $entry['slug'], strlen( $theme_prefix ) ) ] = true;
 			}
 		}
