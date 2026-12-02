@@ -48,6 +48,10 @@ final class LiteralsTest extends TestCase {
 			'value'    => 'var(--x)',
 			'expected' => true,
 		];
+		yield 'var() to a theme preset color' => [
+			'value'    => 'var(--wp--preset--color--theme-palette1)',
+			'expected' => true,
+		];
 		yield 'empty color function' => [
 			'value'    => 'rgb()',
 			'expected' => false,

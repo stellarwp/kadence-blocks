@@ -12,6 +12,7 @@ use KadenceWP\KadenceBlocks\Design_Tokens\Admin\Feed\Presets;
 use KadenceWP\KadenceBlocks\Design_Tokens\Admin\Style_Library\Asset_Loader;
 use KadenceWP\KadenceBlocks\Design_Tokens\Admin\Style_Library\Menu;
 use KadenceWP\KadenceBlocks\Design_Tokens\Admin\Style_Library\Screen;
+use KadenceWP\KadenceBlocks\Design_Tokens\Admin\Style_Library\Theme_Palette;
 use KadenceWP\KadenceBlocks\StellarWP\ProphecyMonorepo\Container\Contracts\Provider as Provider_Contract;
 
 /**
@@ -37,6 +38,7 @@ final class Provider extends Provider_Contract {
 		$this->container->singleton( Kadence_Custom_Fonts_Names::class );
 		$this->container->singleton( Localizer::class );
 		$this->container->singleton( Screen::class );
+		$this->container->singleton( Theme_Palette::class );
 		$this->container->singleton( Asset_Loader::class );
 		$this->container->singleton( Menu::class );
 
