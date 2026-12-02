@@ -293,6 +293,27 @@ final class Theme_PaletteTest extends TestCase {
 	}
 
 	/**
+	 * A color that is not a `--global-paletteN` reference is listed as the theme defines it, even when the Kadence
+	 * theme is the active one.
+	 *
+	 * @return void
+	 */
+	public function testAColorThatIsNotAGlobalPaletteReferenceIsLeftAsIs(): void {
+		add_filter( 'kadence_blocks_is_kadence_theme', '__return_true' );
+		$this->set_theme_palette(
+			[
+				[
+					'slug'  => 'brand',
+					'name'  => 'Brand',
+					'color' => 'var(--wp--custom--brand)',
+				],
+			]
+		);
+
+		$this->assertSame( 'var(--wp--custom--brand)', $this->theme_palette->all()[0]['color'] );
+	}
+
+	/**
 	 * @return Generator
 	 */
 	public function unusableEntryProvider(): Generator {

@@ -39,6 +39,25 @@ final class Theme_Palette {
 	private const THEME_SLOT_PATTERN = '/^theme-(palette\d+)$/';
 
 	/**
+	 * Matches a theme color that is a reference to one of the Kadence theme's `--global-paletteN` properties,
+	 * capturing the palette slot.
+	 *
+	 * @since TBD
+	 *
+	 * @var string
+	 */
+	private const GLOBAL_PALETTE_PATTERN = '/^var\(\s*--global-(palette\d+)\s*(?:,[^)]*)?\)$/';
+
+	/**
+	 * The Kadence theme's accessor function, which returns its template tags.
+	 *
+	 * @since TBD
+	 *
+	 * @var string
+	 */
+	private const THEME_ACCESSOR = 'Kadence\kadence';
+
+	/**
 	 * The palette catalog, source of the slot to token alias map.
 	 *
 	 * @since TBD
@@ -84,7 +103,7 @@ final class Theme_Palette {
 			}
 
 			$slug  = Cast::to_string( $entry['slug'] ?? '' );
-			$color = $custom[ _wp_to_kebab_case( $slug ) ] ?? Cast::to_string( $entry['color'] ?? '' );
+			$color = $this->resolve_global_palette( $custom[ _wp_to_kebab_case( $slug ) ] ?? Cast::to_string( $entry['color'] ?? '' ) );
 
 			if ( $color === '' || preg_match( '/^[a-z0-9-]+$/i', $slug ) !== 1 ) {
 				continue;
@@ -119,6 +138,44 @@ final class Theme_Palette {
 		}
 
 		return 'var(' . $this->variable_name( $slug ) . ')';
+	}
+
+	/**
+	 * Replaces a reference to the Kadence theme's `--global-paletteN` property with the color it holds.
+	 *
+	 * On the Kadence theme in its classic mode every palette color is `var(--global-paletteN)`, a property only
+	 * the front end defines, so on the Style Library screen the swatch would paint nothing. The theme's own
+	 * `palette_option()` supplies the literal, the same source the block editor uses, and it runs the token
+	 * filter, so a slot a library token claims resolves to the token's color. Any other color is returned as is.
+	 *
+	 * @since TBD
+	 *
+	 * @param string $color The palette color as the theme defines it.
+	 *
+	 * @return string The literal color, or the given color when it is not a `--global-paletteN` reference or the
+	 *                theme cannot resolve it.
+	 */
+	private function resolve_global_palette( string $color ): string {
+		if ( preg_match( self::GLOBAL_PALETTE_PATTERN, trim( $color ), $match ) !== 1 ) {
+			return $color;
+		}
+
+		/** @var callable-string $accessor The theme's accessor; guarded by function_exists() below. */
+		$accessor = self::THEME_ACCESSOR;
+
+		if ( ! function_exists( $accessor ) ) {
+			return $color;
+		}
+
+		$theme = $accessor();
+
+		if ( ! is_object( $theme ) || ! is_callable( [ $theme, 'palette_option' ] ) ) {
+			return $color;
+		}
+
+		$literal = Cast::to_string( call_user_func( [ $theme, 'palette_option' ], $match[1] ) );
+
+		return $literal !== '' ? $literal : $color;
 	}
 
 	/**
