@@ -638,6 +638,13 @@ class Kadence_Blocks_Settings {
 		return $settings;
 	}
 
+	/**
+	 * Builds the color classes for the stored palette.
+	 *
+	 * @since TBD Also prints core's kebab-case preset variable and color classes for each global palette slot, so core blocks saved with a slot keep their color when the theme palette no longer lists it.
+	 *
+	 * @return string|null The CSS, or null when no palette is stored.
+	 */
 	private function get_color_palette_css() {
 		$palette = json_decode( get_option( 'kadence_blocks_colors' ) );
 
@@ -656,6 +663,18 @@ class Kadence_Blocks_Settings {
 					$slug  = $set['slug'];
 					$color = $set['color'];
 					$color_palette_css .= ':root .has-' . esc_attr( $slug ) . '-color{color:' . esc_attr( $color ) . '}:root .has-' . esc_attr( $slug ) . '-background-color{background-color:' . esc_attr( $color ) . '}';
+
+					/*
+					 * Core names a global palette slot's preset in kebab case (palette-1). Once the theme palette stops listing the
+					 * stored slot, core no longer prints these, so a core block saved with that color needs them here.
+					 */
+					if ( Kadence_Palette_Slot::is_slot( $slug ) ) {
+						$kebab_slug         = preg_replace( '/([a-z])(\d)/', '$1-$2', $slug );
+						$color_palette_css .= ':root{--wp--preset--color--' . esc_attr( $kebab_slug ) . ':' . esc_attr( $color ) . '}'
+							. ':root .has-' . esc_attr( $kebab_slug ) . '-color{color:' . esc_attr( $color ) . '}'
+							. ':root .has-' . esc_attr( $kebab_slug ) . '-background-color{background-color:' . esc_attr( $color ) . '}'
+							. ':root .has-' . esc_attr( $kebab_slug ) . '-border-color{border-color:' . esc_attr( $color ) . '}';
+					}
 				}
 
 				return $color_palette_css;

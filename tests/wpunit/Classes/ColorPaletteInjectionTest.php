@@ -307,6 +307,24 @@ class ColorPaletteInjectionTest extends KadenceBlocksTestCase {
 	}
 
 	/**
+	 * The printed palette CSS styles each stored global slot under core's kebab-case preset name, so a core block saved with that color keeps it.
+	 *
+	 * @return void
+	 */
+	public function test_palette_css_styles_a_stored_slot_under_the_core_preset_name(): void {
+		ob_start();
+		Kadence_Blocks_Settings::get_instance()->print_color_palette_css();
+		$css = (string) ob_get_clean();
+
+		$this->assertStringContainsString( ':root .has-palette1-color{color:#3182CE}', $css );
+		$this->assertStringContainsString( ':root .has-palette-1-color{color:#3182CE}', $css );
+		$this->assertStringContainsString( ':root .has-palette-1-background-color{background-color:#3182CE}', $css );
+		$this->assertStringContainsString( ':root .has-palette-1-border-color{border-color:#3182CE}', $css );
+		$this->assertStringContainsString( '--wp--preset--color--palette-15:#f5a524', $css );
+		$this->assertStringNotContainsString( 'has-kb-palette-brand-blue-1', $css );
+	}
+
+	/**
 	 * When theme.json has no palette, the theme support fallback that already holds a stored slot is deduplicated too.
 	 *
 	 * @return void
