@@ -59,7 +59,7 @@ class Kadence_Blocks_Lottie_Sanitizer {
 	 *
 	 * @param mixed $value The value of an `x` key.
 	 *
-	 * @return bool
+	 * @return bool True if the value should be stripped as an expression.
 	 */
 	private static function is_expression( $value ): bool {
 		if ( is_object( $value ) || self::is_map( $value ) ) {
@@ -76,7 +76,7 @@ class Kadence_Blocks_Lottie_Sanitizer {
 	 *
 	 * @param mixed $value The value to check.
 	 *
-	 * @return bool
+	 * @return bool True for a non-empty associative array.
 	 */
 	private static function is_map( $value ): bool {
 		return is_array( $value ) && [] !== $value && array_keys( $value ) !== range( 0, count( $value ) - 1 );
@@ -89,7 +89,7 @@ class Kadence_Blocks_Lottie_Sanitizer {
 	 *
 	 * @param mixed $value The value of an `x` key.
 	 *
-	 * @return bool
+	 * @return bool True for a number, or an array of only numbers.
 	 */
 	private static function is_numeric_value( $value ): bool {
 		if ( is_array( $value ) ) {
