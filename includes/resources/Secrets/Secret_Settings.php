@@ -14,8 +14,8 @@ use KadenceWP\KadenceBlocks\Utils\Cast;
 final class Secret_Settings {
 
 	/**
-	 * The character a masked value is built from. A real key never starts with it,
-	 * which is how a submitted mask is told apart from a new key.
+	 * The character a masked value is built from. A real key never has the
+	 * mask shape, which is how a submitted mask is told apart from a new key.
 	 *
 	 * @since TBD
 	 *
@@ -153,7 +153,10 @@ final class Secret_Settings {
 	}
 
 	/**
-	 * Whether a value is a mask this class produced, and so not a new key.
+	 * Whether a value has the exact shape of a mask this class produced, and so is not a new key.
+	 *
+	 * A value that merely starts with the mask character, such as a mask with a character
+	 * trimmed off, is not a mask. It is treated as a new key so the edit is not silently dropped.
 	 *
 	 * @since TBD
 	 *
@@ -162,6 +165,13 @@ final class Secret_Settings {
 	 * @return bool
 	 */
 	private static function is_mask( string $value ): bool {
-		return str_starts_with( $value, self::MASK_CHARACTER );
+		$pattern = sprintf(
+			'/^%s{%d}(?:.{%d})?$/us',
+			preg_quote( self::MASK_CHARACTER, '/' ),
+			self::MASK_LENGTH,
+			self::REVEALED_LENGTH
+		);
+
+		return 1 === preg_match( $pattern, $value );
 	}
 }

@@ -135,6 +135,23 @@ final class SecretSettingsTest extends TestCase {
 	}
 
 	/**
+	 * Posting back a mask that was edited, so it no longer has the exact mask shape, stores it as a new key.
+	 *
+	 * @dataProvider editedMaskProvider
+	 *
+	 * @param string $edited The value posted back.
+	 *
+	 * @return void
+	 */
+	public function testWriteStoresAnEditedMaskAsANewKey( string $edited ): void {
+		update_option( 'kadence_blocks_send_in_blue_api', 'brevo-key-5555' );
+
+		$this->post_setting( 'kadence_blocks_send_in_blue_api', $edited );
+
+		$this->assertSame( $edited, get_option( 'kadence_blocks_send_in_blue_api' ) );
+	}
+
+	/**
 	 * Posting an empty value removes the key and later reads return an empty string.
 	 *
 	 * @return void
@@ -169,6 +186,18 @@ final class SecretSettingsTest extends TestCase {
 		) {
 			yield $option => [ 'option' => $option ];
 		}
+	}
+
+	/**
+	 * Values that start with the mask character but are not the exact mask shape.
+	 *
+	 * @return Generator
+	 */
+	public function editedMaskProvider(): Generator {
+		yield 'last character trimmed' => [ 'edited' => '••••••••555' ];
+		yield 'mask character removed' => [ 'edited' => '•••••••5555' ];
+		yield 'extra character appended' => [ 'edited' => '••••••••55555' ];
+		yield 'mask character only prefix' => [ 'edited' => '•new-key' ];
 	}
 
 	/**

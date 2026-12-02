@@ -91,8 +91,13 @@ class Kadence_MailerLite_REST_Controller extends WP_REST_Controller {
 		if ( empty( $api_key ) ) {
 			return 'Error';
 		}
-		// The stored key is the site's, so it may only run the lookups the editor needs, not any MailerLite endpoint.
-		if ( $submitted !== $api_key && ! in_array( $end_point, self::STORED_KEY_ENDPOINTS, true ) ) {
+		$uses_stored_key = $submitted !== $api_key;
+		// The stored key is the site's. Only users who could read it from the settings may use it, as before it was masked.
+		if ( $uses_stored_key && ! current_user_can( 'manage_options' ) ) {
+			return new WP_Error( 'rest_kb_mailerlite_key_forbidden', __( 'You are not allowed to use the saved MailerLite key.', 'kadence-blocks' ), [ 'status' => 403 ] );
+		}
+		// It may also only run the lookups the editor needs, not any MailerLite endpoint.
+		if ( $uses_stored_key && ! in_array( $end_point, self::STORED_KEY_ENDPOINTS, true ) ) {
 			return new WP_Error( 'rest_kb_mailerlite_endpoint_forbidden', __( 'The saved MailerLite key cannot be used for this endpoint.', 'kadence-blocks' ), [ 'status' => 403 ] );
 		}
 		if ( strlen( $api_key ) > 100 ) {

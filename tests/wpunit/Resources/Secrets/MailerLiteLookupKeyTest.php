@@ -3,6 +3,7 @@
 
 namespace Tests\wpunit\Resources\Secrets;
 
+use Generator;
 use Tests\Support\Classes\TestCase;
 use WP_REST_Request;
 
@@ -18,7 +19,7 @@ final class MailerLiteLookupKeyTest extends TestCase {
 	private ?string $sent_key = null;
 
 	/**
-	 * Intercepts outbound HTTP so the key MailerLite would receive can be inspected, and signs in an editor.
+	 * Intercepts outbound HTTP so the key MailerLite would receive can be inspected, and signs in an administrator.
 	 *
 	 * @return void
 	 */
@@ -45,7 +46,7 @@ final class MailerLiteLookupKeyTest extends TestCase {
 			2
 		);
 
-		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
 	}
 
 	/**
@@ -127,6 +128,61 @@ final class MailerLiteLookupKeyTest extends TestCase {
 		$this->lookup( 'entered-key-9999', 'subscribers' );
 
 		$this->assertSame( 'entered-key-9999', $this->sent_key );
+	}
+
+	/**
+	 * A user without manage_options cannot use the stored key, whether they send none or its mask, and nothing is sent.
+	 *
+	 * @dataProvider restrictedRoleProvider
+	 *
+	 * @param string      $role    The role of the signed-in user.
+	 * @param string|null $api_key The key to send, or null to send none.
+	 *
+	 * @return void
+	 */
+	public function testStoredKeyIsRefusedWithoutManageOptions( string $role, ?string $api_key ): void {
+		update_option( 'kadence_blocks_mailerlite_api', 'stored-key-1234' );
+		wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
+
+		$data = $this->lookup( $api_key );
+
+		$this->assertIsArray( $data );
+		$this->assertSame( 'rest_kb_mailerlite_key_forbidden', $data['code'] );
+		$this->assertNull( $this->sent_key );
+	}
+
+	/**
+	 * A user without manage_options can still look up with a key they typed in themselves.
+	 *
+	 * @return void
+	 */
+	public function testContributorCanUseAKeyTheyEntered(): void {
+		update_option( 'kadence_blocks_mailerlite_api', 'stored-key-1234' );
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'contributor' ] ) );
+
+		$this->lookup( 'entered-key-9999' );
+
+		$this->assertSame( 'entered-key-9999', $this->sent_key );
+	}
+
+	/**
+	 * Roles that can reach the route but cannot manage options, with the key they send.
+	 *
+	 * @return Generator
+	 */
+	public function restrictedRoleProvider(): Generator {
+		yield 'contributor, no key' => [
+			'role'    => 'contributor',
+			'api_key' => null,
+		];
+		yield 'editor, no key' => [
+			'role'    => 'editor',
+			'api_key' => null,
+		];
+		yield 'contributor, masked key' => [
+			'role'    => 'contributor',
+			'api_key' => '••••••••1234',
+		];
 	}
 
 	/**
