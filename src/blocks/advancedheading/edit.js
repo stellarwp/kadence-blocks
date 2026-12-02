@@ -103,6 +103,7 @@ import { pickableTokensForControl, pickableTokensForKey } from '../../extension/
 import { ColorControl } from '../../token-controls';
 import { EditorColorControlGroup } from '../../extension/design-tokens/components/EditorColorControlGroup';
 import { presetFontVariant } from './preset-font-variant';
+import { LinkColorControls } from './link-color-controls';
 import { isFseMode } from '../../site-styles/supported-blocks';
 import { isConvertedHeading } from './converted-headings';
 import { getUnitsForDevice } from '../../token-controls/helpers/shared-unit';
@@ -1883,16 +1884,11 @@ function KadenceAdvancedHeading(props) {
 									initialOpen={false}
 									panelName={'kb-adv-heading-link-settings'}
 								>
-									<PopColorControl
-										label={__('Link Color', 'kadence-blocks')}
-										swatchLabel={__('Link Color', 'kadence-blocks')}
-										value={linkColor ? linkColor : ''}
-										default={''}
-										onChange={(value) => setAttributes({ linkColor: value })}
-										swatchLabel2={__('Hover Color', 'kadence-blocks')}
-										value2={linkHoverColor ? linkHoverColor : ''}
-										default2={''}
-										onChange2={(value) => setAttributes({ linkHoverColor: value })}
+									<LinkColorControls
+										linkColor={linkColor}
+										linkHoverColor={linkHoverColor}
+										colorGroups={colorGroups}
+										setAttributes={setAttributes}
 									/>
 									<SelectControl
 										label={__('Link Style', 'kadence-blocks')}
