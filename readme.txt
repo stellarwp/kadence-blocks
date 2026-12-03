@@ -169,6 +169,10 @@ Please report security bugs found in the Kadence Blocks plugin's source code thr
 
 == Changelog ==
 
+= 3.9.2.1 =
+Release Date: 3rd December 2026
+* Security: Hardened lazy loading in the Performance Optimizer. Props to dzaku for reporting.
+
 = 3.9.2 =
 Release Date: 24th November 2026
 * Add: Added a setting on the Kadence Blocks Settings page to opt in to or withdraw usage data sharing consent at any time.
