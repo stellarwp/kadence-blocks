@@ -9,14 +9,14 @@ use WP_HTML_Tag_Processor;
  *
  * The lazy loaders add these attributes while a page renders, so stored content never needs them.
  *
- * @since TBD
+ * @since 3.9.2.1
  */
 final class Lazy_Attribute_Sanitizer {
 
 	/**
 	 * The prefix every lazy loading attribute name starts with.
 	 *
-	 * @since TBD
+	 * @since 3.9.2.1
 	 *
 	 * @var string
 	 */
@@ -25,7 +25,7 @@ final class Lazy_Attribute_Sanitizer {
 	/**
 	 * The post fields that accept the same HTML as post content.
 	 *
-	 * @since TBD
+	 * @since 3.9.2.1
 	 *
 	 * @var string[]
 	 */
@@ -34,7 +34,7 @@ final class Lazy_Attribute_Sanitizer {
 	/**
 	 * Removes lazy loading attributes from the content and excerpt of a post or attachment being saved.
 	 *
-	 * @since TBD
+	 * @since 3.9.2.1
 	 *
 	 * @filter wp_insert_post_data
 	 * @filter wp_insert_attachment_data
@@ -60,7 +60,7 @@ final class Lazy_Attribute_Sanitizer {
 	/**
 	 * Removes every lazy loading attribute from an HTML string.
 	 *
-	 * @since TBD
+	 * @since 3.9.2.1
 	 *
 	 * @param string $html The HTML to clean.
 	 *

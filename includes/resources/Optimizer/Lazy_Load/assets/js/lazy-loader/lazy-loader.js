@@ -1,7 +1,7 @@
 /**
  * The attributes the PHP lazy loaders defer, and the only ones restored from the lazy data attributes.
  *
- * @since TBD
+ * @since 3.9.2.1
  *
  * @type {Set<string>}
  */

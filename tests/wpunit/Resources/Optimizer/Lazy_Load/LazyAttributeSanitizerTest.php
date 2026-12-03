@@ -13,7 +13,7 @@ final class LazyAttributeSanitizerTest extends TestCase {
 	/**
 	 * The sanitizer under test.
 	 *
-	 * @since TBD
+	 * @since 3.9.2.1
 	 *
 	 * @var Lazy_Attribute_Sanitizer
 	 */
