@@ -15,7 +15,7 @@ let enterViewport;
  *
  * @param {string} html The page markup.
  *
- * @since TBD
+ * @since 3.9.2.1
  *
  * @return {HTMLElement[]} The lazy elements found in the markup.
  */
@@ -40,7 +40,7 @@ function observeLazyElements(html) {
  * @param {string} attrs The names listed in the attribute list.
  * @param {string} values The lazy data attributes carrying the deferred values.
  *
- * @since TBD
+ * @since 3.9.2.1
  *
  * @return {string} The element markup.
  */

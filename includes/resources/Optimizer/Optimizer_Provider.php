@@ -62,7 +62,7 @@ final class Optimizer_Provider extends Provider {
 	 * holds no lazy loading attributes once it is turned on. Core saves attachments through
 	 * `wp_insert_attachment_data` instead of `wp_insert_post_data`, so both filters are used.
 	 *
-	 * @since TBD
+	 * @since 3.9.2.1
 	 *
 	 * @return void
 	 */
