@@ -270,6 +270,54 @@ class AdvancedHeadingTest extends KadenceBlocksUnit {
 	}
 
 	/**
+	 * A heading whose Link Color and Hover Color hold a Style Library color alias renders each as its token
+	 * variable on the link and its hover rule, so the link follows later edits to that color.
+	 *
+	 * @return void
+	 */
+	public function testLinkColorAliasesRenderAsTokenVariables(): void {
+		$css        = new Kadence_Blocks_CSS();
+		$attributes = [
+			'uniqueID'       => '135_abcd',
+			'linkColor'      => '{semantic.color.border}',
+			'linkHoverColor' => '{primitive.color.brand.secondary}',
+		];
+
+		$output = $this->block->build_css( $attributes, $css, '135_abcd', '135_abcd' );
+
+		$this->assertMatchesRegularExpression(
+			'/ a[^{]*\{[^}]*color:var\(--kb-token--semantic--color--border\)/',
+			$output,
+			'The link color alias must render as its token variable on the link rule.'
+		);
+		$this->assertMatchesRegularExpression(
+			'/ a:hover[^{]*\{[^}]*color:var\(--kb-token--primitive--color--brand--secondary\)/',
+			$output,
+			'The hover color alias must render as its token variable on the hover rule.'
+		);
+	}
+
+	/**
+	 * A heading whose Link Color and Hover Color hold a custom hex or a legacy palette slug renders them
+	 * exactly as before, so moving the fields to the Style Library picker changes nothing already saved.
+	 *
+	 * @return void
+	 */
+	public function testLiteralAndPaletteLinkColorsRenderAsBefore(): void {
+		$css        = new Kadence_Blocks_CSS();
+		$attributes = [
+			'uniqueID'       => '246_abcd',
+			'linkColor'      => '#123456',
+			'linkHoverColor' => 'palette3',
+		];
+
+		$output = $this->block->build_css( $attributes, $css, '246_abcd', '246_abcd' );
+
+		$this->assertStringContainsString( 'color:#123456', $output, 'A custom hex link color must render as the hex.' );
+		$this->assertStringContainsString( 'color:var(--global-palette3, #1A202C)', $output, 'A palette slug hover color must render as its global palette variable.' );
+	}
+
+	/**
 	 * Seed a preset carrying a family (and optionally a weight), build the block's CSS for a heading
 	 * with no family of its own, and return the Google fonts the build collected.
 	 *
