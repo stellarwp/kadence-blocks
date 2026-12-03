@@ -144,6 +144,11 @@ describe('LinkColorControls', () => {
 		expect(setAttributes).toHaveBeenNthCalledWith(2, { linkHoverColor: '#2B6CB0' });
 	});
 
+	/**
+	 * Clearing one field leaves the other field's attribute untouched.
+	 *
+	 * @return {void}
+	 */
 	it('clears only the field that was cleared', () => {
 		const setAttributes = render({ linkColor: '#3182CE', linkHoverColor: '#2B6CB0' });
 
@@ -155,7 +160,7 @@ describe('LinkColorControls', () => {
 
 	/**
 	 * Values already stored by an older version (a hex, or a legacy `paletteN` slug) reach the control
-	 * unchanged, so each shows as selected exactly as before.
+	 * unchanged. This pins the pass-through only, not how the control paints a `paletteN` slug.
 	 *
 	 * @return {void}
 	 */
@@ -166,6 +171,11 @@ describe('LinkColorControls', () => {
 		expect(mockControls['Hover Color'].value).toBe('#2B6CB0');
 	});
 
+	/**
+	 * An unset attribute reaches the control as an empty string, never `undefined`.
+	 *
+	 * @return {void}
+	 */
 	it('passes an empty string for an unset value', () => {
 		render({ linkColor: undefined, linkHoverColor: undefined });
 
