@@ -1,4 +1,13 @@
 /**
+ * The attributes the PHP lazy loaders defer, and the only ones restored from the lazy data attributes.
+ *
+ * @since TBD
+ *
+ * @type {Set<string>}
+ */
+const ALLOWED_LAZY_ATTRIBUTES = new Set(['class', 'style', 'poster']);
+
+/**
  * Use the IntersectionObserver to replace our lazy load attributes with the originals
  * when the element comes into the viewport.
  *
@@ -15,7 +24,13 @@ export const createLazyLoader = (options = { rootMargin: '300px 0px' }) => {
 
 				// Merge or copy the attribute values back to their original attributes.
 				if (lazyAttributes) {
-					lazyAttributes.split(',').forEach((attributeName) => {
+					lazyAttributes.split(',').forEach((listedName) => {
+						const attributeName = listedName.trim().toLowerCase();
+
+						if (!ALLOWED_LAZY_ATTRIBUTES.has(attributeName)) {
+							return;
+						}
+
 						const lazyValue = e.target.getAttribute(`data-kadence-lazy-${attributeName}`);
 
 						if (lazyValue) {
@@ -23,7 +38,7 @@ export const createLazyLoader = (options = { rootMargin: '300px 0px' }) => {
 
 							if (attributeName === 'class') {
 								// Merge class names.
-								e.target.classList.add(...lazyValue.trim().split(/\s+/));
+								e.target.classList.add(...lazyValue.split(/\s+/).filter(Boolean));
 							} else {
 								// Merge or set values if the attribute already exists.
 								const mergedValue = existingValue
