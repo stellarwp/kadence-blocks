@@ -32,8 +32,6 @@ final class Optimizer_Provider extends Provider {
 	public function register(): void {
 		$this->container->singleton( State::class, State::class );
 
-		$this->register_lazy_attribute_sanitizer();
-
 		/**
 		 * Filter the optimizer enabled state.
 		 *
@@ -53,26 +51,6 @@ final class Optimizer_Provider extends Provider {
 		foreach ( self::PROVIDERS as $provider ) {
 			$this->container->register( $provider );
 		}
-	}
-
-	/**
-	 * Removes lazy loading attributes from post and attachment content and excerpts on save.
-	 *
-	 * Registered whether or not the optimizer is enabled, so content saved while it is off
-	 * holds no lazy loading attributes once it is turned on. Core saves attachments through
-	 * `wp_insert_attachment_data` instead of `wp_insert_post_data`, so both filters are used.
-	 *
-	 * @since TBD
-	 *
-	 * @return void
-	 */
-	private function register_lazy_attribute_sanitizer(): void {
-		$this->container->singleton( Lazy_Load\Lazy_Attribute_Sanitizer::class, Lazy_Load\Lazy_Attribute_Sanitizer::class );
-
-		$callback = $this->container->callback( Lazy_Load\Lazy_Attribute_Sanitizer::class, 'strip_from_post_data' );
-
-		add_filter( 'wp_insert_post_data', $callback, 10, 1 );
-		add_filter( 'wp_insert_attachment_data', $callback, 10, 1 );
 	}
 
 	/**
