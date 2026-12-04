@@ -297,7 +297,17 @@ class Kadence_Blocks_Accordion_Block extends Kadence_Blocks_Abstract_Block {
 					$faq_script_id  = 'kb-faq' . esc_attr( $unique_id );
 					$frontend_class = Kadence_Blocks_Frontend::get_instance();
 					if ( is_null( $frontend_class::$faq_schema ) ) {
-						$frontend_class::$faq_schema = '<script type="application/ld+json" class="kadence-faq-schema-graph kadence-faq-schema-graph--' . $faq_script_id . '">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[]}</script>';
+						$schema = wp_json_encode(
+							[
+								'@context'   => 'https://schema.org',
+								'@type'      => 'FAQPage',
+								'mainEntity' => [],
+							],
+							JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+						);
+						if ( false !== $schema ) {
+							$frontend_class::$faq_schema = '<script type="application/ld+json" class="kadence-faq-schema-graph kadence-faq-schema-graph--' . $faq_script_id . '">' . $schema . '</script>';
+						}
 					}
 				}
 			}
