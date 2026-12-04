@@ -25,7 +25,7 @@ final class KadenceBlocksFaqSchemaTest extends KadenceBlocksTestCase {
 		Kadence_Blocks_Accordion_Block::get_instance()->output_head_data(
 			[
 				'attrs' => [
-					'uniqueID'  => 'faqtest',
+					'uniqueID'  => 'example',
 					'faqSchema' => true,
 				],
 			]
@@ -55,7 +55,7 @@ final class KadenceBlocksFaqSchemaTest extends KadenceBlocksTestCase {
 							],
 						],
 					],
-				]
+					],
 			]
 		);
 
@@ -75,7 +75,7 @@ final class KadenceBlocksFaqSchemaTest extends KadenceBlocksTestCase {
 							],
 						],
 					],
-				]
+					],
 			]
 		);
 
