@@ -8,7 +8,7 @@ final class KadenceBlocksFaqSchemaTest extends KadenceBlocksTestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		Kadence_Blocks_Frontend::$faq_schema = '<script type="application/ld+json" class="kadence-faq-schema-graph kadence-faq-schema-graph--kb-faqtest">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[]}</script>';
+		Kadence_Blocks_Frontend::$faq_schema = '<script type="application/ld+json" class="kadence-faq-schema-graph kadence-faq-schema-graph--kb-faq-schema">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[]}</script>';
 	}
 
 	protected function tearDown(): void {
