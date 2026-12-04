@@ -16,6 +16,15 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	die;
 }
 
+if ( ! defined( 'KADENCE_BLOCKS_PLUGIN_BASENAME' ) ) {
+	define( 'KADENCE_BLOCKS_PLUGIN_BASENAME', WP_UNINSTALL_PLUGIN );
+}
+
+if ( ! defined( 'KADENCE_BLOCKS_VERSION' ) ) {
+	$plugin_data = get_file_data( __DIR__ . '/kadence-blocks.php', [ 'Version' => 'Version' ], 'plugin' );
+	define( 'KADENCE_BLOCKS_VERSION', $plugin_data['Version'] );
+}
+
 require_once plugin_dir_path( __FILE__ ) . 'vendor/vendor-prefixed/autoload.php';
 require_once plugin_dir_path( __FILE__ ) . 'vendor/autoload.php';
 
