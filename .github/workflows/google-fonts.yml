@@ -8,15 +8,21 @@ jobs:
   update-fonts:
     runs-on: ubuntu-latest
 
+    # Opening the update PR writes to the repository. A job with no permissions block inherits the
+    # default from the Actions settings, which live outside this file and are currently read.
+    permissions:
+      contents: write
+      pull-requests: write
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           registry-url: 'https://npm.pkg.github.com'
-          node-version: '20'
+          node-version-file: .nvmrc
 
       - name: Install dependencies
         run: npm install --no-save @octokit/rest axios --legacy-peer-deps
@@ -45,6 +51,7 @@ jobs:
         if: steps.check_changes.outputs.changes == 'true'
         uses: peter-evans/create-pull-request@v5
         with:
+          token: ${{ secrets.GH_BOT_TOKEN }}
           commit-message: 'chore: update Google Fonts list'
           title: 'Update Google Fonts List'
           body: 'Updates the Google Fonts variants list with latest font data.'

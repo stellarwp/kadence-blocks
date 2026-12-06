@@ -1,4 +1,5 @@
 <?php declare( strict_types=1 );
+// cspell:ignore Adbar .
 
 namespace KadenceWP\KadenceBlocks;
 
@@ -6,13 +7,17 @@ use InvalidArgumentException;
 use KadenceWP\KadenceBlocks\Adbar\Dot;
 use KadenceWP\KadenceBlocks\Admin\Admin_Provider;
 use KadenceWP\KadenceBlocks\Asset\Asset_Provider;
+use KadenceWP\KadenceBlocks\Banner\Banner_Provider;
 use KadenceWP\KadenceBlocks\Cache\Cache_Provider;
 use KadenceWP\KadenceBlocks\Database\Database_Provider;
+use KadenceWP\KadenceBlocks\Design_Tokens\Design_Tokens_Provider;
 use KadenceWP\KadenceBlocks\Health\Health_Provider;
 use KadenceWP\KadenceBlocks\Image_Downloader\Image_Downloader_Provider;
 use KadenceWP\KadenceBlocks\Log\Log_Provider;
 use KadenceWP\KadenceBlocks\Optimizer\Optimizer_Provider;
 use KadenceWP\KadenceBlocks\Shutdown\Shutdown_Provider;
+use KadenceWP\KadenceBlocks\Site_Styles\Site_Styles_Provider;
+use KadenceWP\KadenceBlocks\Telemetry\Telemetry_Provider;
 use KadenceWP\KadenceBlocks\StellarWP\ContainerContract\ContainerInterface;
 use KadenceWP\KadenceBlocks\StellarWP\ProphecyMonorepo\Container\Contracts\Container;
 use KadenceWP\KadenceBlocks\StellarWP\ProphecyMonorepo\Container\Contracts\Providable;
@@ -45,12 +50,16 @@ final class App {
 		Asset_Provider::class,
 		Uplink_Provider::class,
 		Harbor_Provider::class,
+		Banner_Provider::class,
 		Health_Provider::class,
 		Admin_Provider::class,
 		Image_Downloader_Provider::class,
 		Optimizer_Provider::class,
 		Cache_Provider::class,
+		Site_Styles_Provider::class,
+		Design_Tokens_Provider::class,
 		Shutdown_Provider::class,
+		Telemetry_Provider::class,
 	];
 
 	/**

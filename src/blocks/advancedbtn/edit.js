@@ -60,9 +60,10 @@ import {
 	TabPanel,
 	ToolbarGroup,
 } from '@wordpress/components';
+import { useIsSiteStylesPanel } from '../../site-styles/use-is-site-styles-panel';
 const DEFAULT_BLOCK = {
 	name: 'kadence/singlebtn',
-	attributesToCopy: ['sizePreset', 'inheritStyles', 'widthType'],
+	attributesToCopy: ['sizePreset', 'kbPreset', 'inheritStyles', 'widthType'],
 };
 function KadenceButtons(props) {
 	const { attributes, className, setAttributes, clientId, context } = props;
@@ -116,6 +117,7 @@ function KadenceButtons(props) {
 	}, []);
 
 	uniqueIdHelper(props);
+	const isSiteStylesPanel = useIsSiteStylesPanel();
 
 	useEffect(() => {
 		if (uniqueID && !childBlocks.length) {
@@ -427,7 +429,8 @@ function KadenceButtons(props) {
 							}
 							type={'orientation'}
 						/>
-						{undefined !== thisBlock?.innerBlocks?.length && thisBlock.innerBlocks.length > 1 && (
+						{/* The panel's block has one inner block, and its gap is a site value all the same. */}
+						{(isSiteStylesPanel || thisBlock?.innerBlocks?.length > 1) && (
 							<ResponsiveGapSizeControl
 								label={__('Button Gap', 'kadence-blocks')}
 								value={undefined !== gap?.[0] ? gap[0] : ''}

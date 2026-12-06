@@ -23,6 +23,11 @@ jobs:
           php-version: '8.2'
           coverage: none
 
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
       - name: Install Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -49,6 +54,7 @@ jobs:
       - name: Create pull request
         uses: peter-evans/create-pull-request@v6
         with:
+          token: ${{ secrets.GH_BOT_TOKEN }}
           commit-message: 'chore: update pot file'
           branch: chore/update-pot
           branch-suffix: timestamp

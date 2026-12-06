@@ -58,6 +58,25 @@ import {
 import './editor.scss';
 import metadata from './block.json';
 import { getPreviewGutterSize } from './utils';
+import {
+	deriveStateBinding,
+	resetAttr,
+	useLinkedMeasureState,
+	usePresetBinding,
+} from '../../extension/token-indicators';
+import {
+	anyCornerInherited,
+	inheritedMeasureSlots,
+	measureAttrsForDevice,
+	presetValueForDevice,
+} from '../../extension/token-indicators/normalize';
+import { EditorBoxControl } from '../../extension/design-tokens/components/EditorBoxControl';
+import { useColorGroups } from '../../extension/design-tokens/hooks/use-color-groups';
+import { resolveColorLiteral } from '../../extension/design-tokens/color-literal';
+import { tokenDimension } from '../../extension/design-tokens/token-dimension';
+import { pickableTokensForControl } from '../../extension/token-picker';
+import { ColorControl, isTokenAlias } from '../../token-controls';
+import { useIsSiteStylesPanel } from '../../site-styles/use-is-site-styles-panel';
 //import ResizeGridSection from './resize-grid-section';
 /**
  * Import WordPress
@@ -245,6 +264,7 @@ function SectionEdit(props) {
 	} = attributes;
 	const [activeTab, setActiveTab] = useState('general');
 	const [dynamicBackgroundImg, setDynamicBackgroundImg] = useState('');
+	const isSiteStylesPanel = useIsSiteStylesPanel();
 
 	const debouncedSetDynamicState = debounce(setDynamicState, 200);
 
@@ -256,8 +276,100 @@ function SectionEdit(props) {
 		},
 		[clientId]
 	);
+	const { setPreviewDeviceType: setPreviewDevice } = useDispatch('kadenceblocks/data');
+
+	// Design-token indicators: the per-attribute bound/overridden state for the selected preset, plus a
+	// reset that clears the mapped attribute back to the preset value (served by the existing scoped CSS).
+	const tokenBinding = usePresetBinding('kadence/column', attributes, undefined, previewDevice);
+	const resetToken = (attr) => resetAttr(attr, setAttributes, tokenBinding[attr]?.kind, metadata.attributes);
+	// One fetch of the block's effective palette groups, shared by every `ColorControl` on this block.
+	const colorGroups = useColorGroups(clientId);
+
+	// Empty when the token registry is inactive, which is what keeps the plain measurement controls below
+	// as the fallback rather than leaving the column with no radius control at all. Both the normal and
+	// the hover radius pick from this one pool — the column binds only the normal corner, and the hover
+	// corner is the same kind of value.
+	const borderRadiusTokens = pickableTokensForControl('kadence/column', 'borderRadius') || [];
+	// A radius control keeps ONE linked/individual mode but writes a different attribute per breakpoint,
+	// so the mode must be read from — and "link" must collapse — whichever device is active.
+	const borderRadiusForDevice = measureAttrsForDevice(
+		attributes,
+		'borderRadius',
+		{ tablet: 'tabletBorderRadius', mobile: 'mobileBorderRadius' },
+		previewDevice
+	);
+	const borderHoverRadiusForDevice = measureAttrsForDevice(
+		attributes,
+		'borderHoverRadius',
+		{ tablet: 'tabletBorderHoverRadius', mobile: 'mobileBorderHoverRadius' },
+		previewDevice
+	);
+	const borderRadiusPresetValue = presetValueForDevice(
+		tokenBinding.borderRadius?.presetValue,
+		tokenBinding.borderRadius?.responsive,
+		previewDevice
+	);
+	// What an unset corner falls back to on the active device: another breakpoint's corner before the
+	// preset's, matching the cascade the column actually renders through. The corners stay stored-empty —
+	// this only tells the field's popover which size is in effect and where it came from.
+	const inheritedBorderRadius = inheritedMeasureSlots(
+		previewDevice,
+		{ desktop: borderRadius, tablet: tabletBorderRadius },
+		borderRadiusPresetValue
+	);
+	// The hover corners cascade among themselves, then fall to the preset's HOVER radius, and only then
+	// to its resting one. A preset that sets no hover radius really does keep its resting corners
+	// through `:hover`: the column paints a hover radius only from its own attribute, and the state
+	// rule is emitted only for a preset that resolves the property. Without the resting step the field
+	// had no literal to show and rendered empty, where the resting control beside it read "Default".
+	const borderHoverRadiusPresetValue = presetValueForDevice(
+		tokenBinding.borderHoverRadius?.presetValue,
+		tokenBinding.borderHoverRadius?.responsive,
+		previewDevice
+	);
+	const inheritedBorderHoverRadius = inheritedMeasureSlots(
+		previewDevice,
+		{
+			desktop: borderHoverRadius,
+			tablet: tabletBorderHoverRadius,
+		},
+		borderHoverRadiusPresetValue ?? borderRadiusPresetValue
+	);
+	// Falls back to a derived indicator while the active preset carries no hover radius of its own: without
+	// a resolved value `usePresetBinding` makes no entry, and the derived one at least reports divergence
+	// from what the preset set for NORMAL, which is the only preset-relative statement left to make.
+	const borderHoverRadiusBinding = deriveStateBinding({
+		shared: tokenBinding.borderRadius,
+		kind: tokenBinding.borderRadius?.kind,
+		value: borderHoverRadiusForDevice.value,
+		unit: borderHoverRadiusUnit,
+		devicePresetValue: borderRadiusPresetValue,
+		previewDevice,
+	});
+	const borderRadiusIsRelative = borderRadiusUnit === 'em' || borderRadiusUnit === 'rem';
+	const borderHoverRadiusIsRelative = borderHoverRadiusUnit === 'em' || borderHoverRadiusUnit === 'rem';
+	// `resetOn` clears the remembered link choice on a preset change, since an override records a choice
+	// about the PREVIOUS preset's corners — otherwise an explicit "link" would stick and hide a new
+	// preset's per-corner radius.
+	const { isLinked: borderRadiusIsLinked, toggleLink: toggleBorderRadiusLink } = useLinkedMeasureState({
+		forDevice: borderRadiusForDevice,
+		previewDevice,
+		setAttributes,
+		resetOn: attributes.kbPreset,
+	});
+	const { isLinked: borderHoverRadiusIsLinked, toggleLink: toggleBorderHoverRadiusLink } = useLinkedMeasureState({
+		forDevice: borderHoverRadiusForDevice,
+		previewDevice,
+		setAttributes,
+		resetOn: attributes.kbPreset,
+	});
 
 	useEffect(() => {
+		// The Kadence panel's block holds site values, not saved content to migrate.
+		if (isSiteStylesPanel) {
+			return;
+		}
+
 		const isInQueryBlock = getInQueryBlock(context, inQueryBlock);
 		if (attributes.inQueryBlock !== isInQueryBlock) {
 			attributes.inQueryBlock = isInQueryBlock;
@@ -319,7 +431,8 @@ function SectionEdit(props) {
 				leftMarginM: '',
 			});
 		}
-		// Update from old border settings.
+		// Update from old border settings in one write, so the site styles overlay still sees the old attributes.
+		const borderPatch = {};
 		const tempBorderStyle = JSON.parse(
 			JSON.stringify(
 				attributes.borderStyle
@@ -342,7 +455,7 @@ function SectionEdit(props) {
 			tempBorderStyle[0].bottom[0] = border;
 			tempBorderStyle[0].left[0] = border;
 			updateBorderStyle = true;
-			setAttributes({ border: '' });
+			borderPatch.border = '';
 		}
 		if ('' !== borderWidth?.[0] || '' !== borderWidth?.[1] || '' !== borderWidth?.[2] || '' !== borderWidth?.[3]) {
 			tempBorderStyle[0].top[2] = borderWidth?.[0] || '';
@@ -350,10 +463,10 @@ function SectionEdit(props) {
 			tempBorderStyle[0].bottom[2] = borderWidth?.[2] || '';
 			tempBorderStyle[0].left[2] = borderWidth?.[3] || '';
 			updateBorderStyle = true;
-			setAttributes({ borderWidth: ['', '', '', ''] });
+			borderPatch.borderWidth = ['', '', '', ''];
 		}
 		if (updateBorderStyle) {
-			setAttributes({ borderStyle: tempBorderStyle });
+			borderPatch.borderStyle = tempBorderStyle;
 		}
 		const tempBorderHoverStyle = JSON.parse(
 			JSON.stringify(
@@ -377,7 +490,7 @@ function SectionEdit(props) {
 			tempBorderHoverStyle[0].bottom[0] = borderHover;
 			tempBorderHoverStyle[0].left[0] = borderHover;
 			updateBorderHoverStyle = true;
-			setAttributes({ borderHover: '' });
+			borderPatch.borderHover = '';
 		}
 		if (
 			'' !== borderHoverWidth?.[0] ||
@@ -390,10 +503,10 @@ function SectionEdit(props) {
 			tempBorderHoverStyle[0].bottom[2] = borderHoverWidth?.[2] || '';
 			tempBorderHoverStyle[0].left[2] = borderHoverWidth?.[3] || '';
 			updateBorderHoverStyle = true;
-			setAttributes({ borderHoverWidth: ['', '', '', ''] });
+			borderPatch.borderHoverWidth = ['', '', '', ''];
 		}
 		if (updateBorderHoverStyle) {
-			setAttributes({ borderHoverStyle: tempBorderHoverStyle });
+			borderPatch.borderHoverStyle = tempBorderHoverStyle;
 		}
 		const tempTabBorderStyle = JSON.parse(
 			JSON.stringify(
@@ -421,7 +534,7 @@ function SectionEdit(props) {
 			tempTabBorderStyle[0].bottom[2] = tabletBorderWidth?.[2] || '';
 			tempTabBorderStyle[0].left[2] = tabletBorderWidth?.[3] || '';
 			const tempTabBorderWidth = JSON.parse(JSON.stringify(tempTabBorderStyle));
-			setAttributes({ tabletBorderStyle: tempTabBorderWidth, tabletBorderWidth: ['', '', '', ''] });
+			Object.assign(borderPatch, { tabletBorderStyle: tempTabBorderWidth, tabletBorderWidth: ['', '', '', ''] });
 		}
 		const tempTabBorderHoverStyle = JSON.parse(
 			JSON.stringify(
@@ -449,7 +562,7 @@ function SectionEdit(props) {
 			tempTabBorderHoverStyle[0].bottom[2] = tabletBorderHoverWidth?.[2] || '';
 			tempTabBorderHoverStyle[0].left[2] = tabletBorderHoverWidth?.[3] || '';
 			const tempTabBorderHoverWidth = JSON.parse(JSON.stringify(tempTabBorderHoverStyle));
-			setAttributes({
+			Object.assign(borderPatch, {
 				tabletBorderHoverStyle: tempTabBorderHoverWidth,
 				tabletBorderHoverWidth: ['', '', '', ''],
 			});
@@ -479,7 +592,10 @@ function SectionEdit(props) {
 			tempMobileBorderStyle[0].right[2] = mobileBorderWidth?.[1] || '';
 			tempMobileBorderStyle[0].bottom[2] = mobileBorderWidth?.[2] || '';
 			tempMobileBorderStyle[0].left[2] = mobileBorderWidth?.[3] || '';
-			setAttributes({ mobileBorderStyle: tempMobileBorderStyle, mobileBorderWidth: ['', '', '', ''] });
+			Object.assign(borderPatch, {
+				mobileBorderStyle: tempMobileBorderStyle,
+				mobileBorderWidth: ['', '', '', ''],
+			});
 		}
 		const tempMobileBorderHoverStyle = JSON.parse(
 			JSON.stringify(
@@ -507,7 +623,13 @@ function SectionEdit(props) {
 			tempMobileBorderHoverStyle[0].bottom[2] = mobileBorderHoverWidth?.[2] || '';
 			tempMobileBorderHoverStyle[0].left[2] = mobileBorderHoverWidth?.[3] || '';
 			const tempMobileBorderHoverWidth = JSON.parse(JSON.stringify(tempMobileBorderHoverStyle));
-			setAttributes({ mobileBorderHoverStyle: tempMobileBorderHoverWidth, mobileBorderWidth: ['', '', '', ''] });
+			Object.assign(borderPatch, {
+				mobileBorderHoverStyle: tempMobileBorderHoverWidth,
+				mobileBorderHoverWidth: ['', '', '', ''],
+			});
+		}
+		if (Object.keys(borderPatch).length) {
+			setAttributes(borderPatch);
 		}
 		if (!kbVersion || kbVersion < 2) {
 			// Update Align and Text Align settings for 3.2.0
@@ -1060,7 +1182,7 @@ function SectionEdit(props) {
 		maxWidth && maxWidth[2] ? maxWidth[2] : ''
 	);
 
-	// Check for falsey to support how units worked before
+	// Check for falsy to support how units worked before
 	const previewMaxWidthUnit = getPreviewSize(
 		previewDevice,
 		maxWidthUnit ? maxWidthUnit : 'px',
@@ -1217,25 +1339,31 @@ function SectionEdit(props) {
 					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:before { background-attachment:${overlayImg[0].bgImgAttachment}; }`
 					: ''}
 
-				{previewRadiusTop
-					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:before { border-top-left-radius:${
-							previewRadiusTop + (borderRadiusUnit ? borderRadiusUnit : 'px')
-						}; }`
+				{/* Tested against '' for the same reason the inner element's inline radius is: a corner
+				    set to 0 is a real value that truthiness throws away. */}
+				{'' !== previewRadiusTop
+					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:before { border-top-left-radius:${tokenDimension(
+							previewRadiusTop,
+							borderRadiusUnit ? borderRadiusUnit : 'px'
+						)}; }`
 					: ''}
-				{previewRadiusRight
-					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:before { border-top-right-radius:${
-							previewRadiusRight + (borderRadiusUnit ? borderRadiusUnit : 'px')
-						}; }`
+				{'' !== previewRadiusRight
+					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:before { border-top-right-radius:${tokenDimension(
+							previewRadiusRight,
+							borderRadiusUnit ? borderRadiusUnit : 'px'
+						)}; }`
 					: ''}
-				{previewRadiusBottom
-					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:before { border-bottom-right-radius:${
-							previewRadiusBottom + (borderRadiusUnit ? borderRadiusUnit : 'px')
-						}; }`
+				{'' !== previewRadiusBottom
+					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:before { border-bottom-right-radius:${tokenDimension(
+							previewRadiusBottom,
+							borderRadiusUnit ? borderRadiusUnit : 'px'
+						)}; }`
 					: ''}
-				{previewRadiusLeft
-					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:before { border-bottom-left-radius:${
-							previewRadiusLeft + (borderRadiusUnit ? borderRadiusUnit : 'px')
-						}; }`
+				{'' !== previewRadiusLeft
+					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:before { border-bottom-left-radius:${tokenDimension(
+							previewRadiusLeft,
+							borderRadiusUnit ? borderRadiusUnit : 'px'
+						)}; }`
 					: ''}
 
 				{overlayHoverOpacity !== undefined && overlayHoverOpacity !== ''
@@ -1269,24 +1397,28 @@ function SectionEdit(props) {
 					: ''}
 
 				{previewHoverRadiusTop
-					? `.kadence-column-${uniqueID}:hover > .kadence-inner-column-inner:before { border-top-left-radius:${
-							previewHoverRadiusTop + (borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px')
-						} !important; }`
+					? `.kadence-column-${uniqueID}:hover > .kadence-inner-column-inner:before { border-top-left-radius:${tokenDimension(
+							previewHoverRadiusTop,
+							borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px'
+						)} !important; }`
 					: ''}
 				{previewHoverRadiusRight
-					? `.kadence-column-${uniqueID}:hover > .kadence-inner-column-inner:before { border-top-right-radius:${
-							previewHoverRadiusRight + (borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px')
-						} !important; }`
+					? `.kadence-column-${uniqueID}:hover > .kadence-inner-column-inner:before { border-top-right-radius:${tokenDimension(
+							previewHoverRadiusRight,
+							borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px'
+						)} !important; }`
 					: ''}
 				{previewHoverRadiusBottom
-					? `.kadence-column-${uniqueID}:hover > .kadence-inner-column-inner:before { border-bottom-right-radius:${
-							previewHoverRadiusBottom + (borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px')
-						} !important; }`
+					? `.kadence-column-${uniqueID}:hover > .kadence-inner-column-inner:before { border-bottom-right-radius:${tokenDimension(
+							previewHoverRadiusBottom,
+							borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px'
+						)} !important; }`
 					: ''}
 				{previewHoverRadiusLeft
-					? `.kadence-column-${uniqueID}:hover > .kadence-inner-column-inner:before { border-bottom-left-radius:${
-							previewHoverRadiusLeft + (borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px')
-						} !important; }`
+					? `.kadence-column-${uniqueID}:hover > .kadence-inner-column-inner:before { border-bottom-left-radius:${tokenDimension(
+							previewHoverRadiusLeft,
+							borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px'
+						)} !important; }`
 					: ''}
 
 				{previewMaxWidth
@@ -1410,24 +1542,28 @@ function SectionEdit(props) {
 					: ''}
 
 				{previewHoverRadiusTop
-					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:hover { border-top-left-radius:${
-							previewHoverRadiusTop + (borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px')
-						} !important; }`
+					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:hover { border-top-left-radius:${tokenDimension(
+							previewHoverRadiusTop,
+							borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px'
+						)} !important; }`
 					: ''}
 				{previewHoverRadiusRight
-					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:hover { border-top-right-radius:${
-							previewHoverRadiusRight + (borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px')
-						} !important; }`
+					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:hover { border-top-right-radius:${tokenDimension(
+							previewHoverRadiusRight,
+							borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px'
+						)} !important; }`
 					: ''}
 				{previewHoverRadiusBottom
-					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:hover { border-bottom-right-radius:${
-							previewHoverRadiusBottom + (borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px')
-						} !important; }`
+					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:hover { border-bottom-right-radius:${tokenDimension(
+							previewHoverRadiusBottom,
+							borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px'
+						)} !important; }`
 					: ''}
 				{previewHoverRadiusLeft
-					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:hover { border-bottom-left-radius:${
-							previewHoverRadiusLeft + (borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px')
-						} !important; }`
+					? `.kadence-column-${uniqueID} > .kadence-inner-column-inner:hover { border-bottom-left-radius:${tokenDimension(
+							previewHoverRadiusLeft,
+							borderHoverRadiusUnit ? borderHoverRadiusUnit : 'px'
+						)} !important; }`
 					: ''}
 				{collapseOrder && previewDevice === 'Tablet'
 					? `.kt-row-layout-row > .innerblocks-wrap > .kadence-column-${uniqueID} { order:${collapseOrder}; }`
@@ -1494,8 +1630,14 @@ function SectionEdit(props) {
 						/>
 					</BlockControls>
 					<InspectorControls>
-						<InspectorControlTabs panelName={'column'} setActiveTab={setActiveTab} activeTab={activeTab} />
-						{activeTab === 'general' && (
+						<InspectorControlTabs
+							panelName={'column'}
+							setActiveTab={setActiveTab}
+							activeTab={activeTab}
+							allowedTabs={isSiteStylesPanel ? ['style', 'advanced'] : null}
+							initialOpen={isSiteStylesPanel ? 'style' : undefined}
+						/>
+						{activeTab === 'general' && !isSiteStylesPanel && (
 							<>
 								{showSettings('textAlign', 'kadence/column') && (
 									<KadencePanelBody
@@ -2387,30 +2529,32 @@ function SectionEdit(props) {
 											onMouseOver={paddingMouseOver.onMouseOver}
 											onMouseOut={paddingMouseOver.onMouseOut}
 										/>
-										<ResponsiveMeasureRangeControl
-											label={__('Margin', 'kadence-blocks')}
-											value={margin}
-											tabletValue={tabletMargin}
-											mobileValue={mobileMargin}
-											onChange={(value) => {
-												setAttributes({ margin: value });
-											}}
-											onChangeTablet={(value) => {
-												setAttributes({ tabletMargin: value });
-											}}
-											onChangeMobile={(value) => {
-												setAttributes({ mobileMargin: value });
-											}}
-											min={marginType === 'em' || marginType === 'rem' ? -24 : -999}
-											max={marginType === 'em' || marginType === 'rem' ? 24 : 999}
-											step={marginType === 'em' || marginType === 'rem' ? 0.1 : 1}
-											unit={marginType}
-											units={['px', 'em', 'rem', '%', 'vh', 'vw']}
-											onUnit={(value) => setAttributes({ marginType: value })}
-											onMouseOver={marginMouseOver.onMouseOver}
-											onMouseOut={marginMouseOver.onMouseOut}
-											allowAuto={true}
-										/>
+										{!isSiteStylesPanel && (
+											<ResponsiveMeasureRangeControl
+												label={__('Margin', 'kadence-blocks')}
+												value={margin}
+												tabletValue={tabletMargin}
+												mobileValue={mobileMargin}
+												onChange={(value) => {
+													setAttributes({ margin: value });
+												}}
+												onChangeTablet={(value) => {
+													setAttributes({ tabletMargin: value });
+												}}
+												onChangeMobile={(value) => {
+													setAttributes({ mobileMargin: value });
+												}}
+												min={marginType === 'em' || marginType === 'rem' ? -24 : -999}
+												max={marginType === 'em' || marginType === 'rem' ? 24 : 999}
+												step={marginType === 'em' || marginType === 'rem' ? 0.1 : 1}
+												unit={marginType}
+												units={['px', 'em', 'rem', '%', 'vh', 'vw']}
+												onUnit={(value) => setAttributes({ marginType: value })}
+												onMouseOver={marginMouseOver.onMouseOver}
+												onMouseOut={marginMouseOver.onMouseOut}
+												allowAuto={true}
+											/>
+										)}
 									</KadencePanelBody>
 								)}
 								<div className="kt-sidebar-settings-spacer"></div>
@@ -2420,20 +2564,22 @@ function SectionEdit(props) {
 										initialOpen={false}
 										panelName={'kb-col-container-style-settings'}
 									>
-										<SelectControl
-											label={__('Container HTML tag', 'kadence-blocks')}
-											value={htmlTag}
-											options={[
-												{ value: 'div', label: 'div' },
-												{ value: 'header', label: 'header' },
-												{ value: 'section', label: 'section' },
-												{ value: 'article', label: 'article' },
-												{ value: 'main', label: 'main' },
-												{ value: 'aside', label: 'aside' },
-												{ value: 'footer', label: 'footer' },
-											]}
-											onChange={(value) => setAttributes({ htmlTag: value })}
-										/>
+										{!isSiteStylesPanel && (
+											<SelectControl
+												label={__('Container HTML tag', 'kadence-blocks')}
+												value={htmlTag}
+												options={[
+													{ value: 'div', label: 'div' },
+													{ value: 'header', label: 'header' },
+													{ value: 'section', label: 'section' },
+													{ value: 'article', label: 'article' },
+													{ value: 'main', label: 'main' },
+													{ value: 'aside', label: 'aside' },
+													{ value: 'footer', label: 'footer' },
+												]}
+												onChange={(value) => setAttributes({ htmlTag: value })}
+											/>
+										)}
 										<ResponsiveRangeControls
 											label={__('Min Height', 'kadence-blocks')}
 											value={undefined !== height && undefined !== height[0] ? height[0] : ''}
@@ -2492,202 +2638,222 @@ function SectionEdit(props) {
 											units={['px', 'vw', 'vh']}
 											reset={true}
 										/>
-										<ResponsiveRangeControls
-											label={__('Flex Grow', 'kadence-blocks')}
-											value={
-												undefined !== flexGrow && undefined !== flexGrow[0] ? flexGrow[0] : ''
-											}
-											onChange={(value) => {
-												setAttributes({
-													flexGrow: [
-														value,
-														undefined !== flexGrow && undefined !== flexGrow[1]
-															? flexGrow[1]
-															: '',
-														undefined !== flexGrow && undefined !== flexGrow[2]
-															? flexGrow[2]
-															: '',
-													],
-												});
-											}}
-											tabletValue={
-												undefined !== flexGrow && undefined !== flexGrow[1] ? flexGrow[1] : ''
-											}
-											onChangeTablet={(value) => {
-												setAttributes({
-													flexGrow: [
+										{!isSiteStylesPanel && (
+											<>
+												<ResponsiveRangeControls
+													label={__('Flex Grow', 'kadence-blocks')}
+													value={
 														undefined !== flexGrow && undefined !== flexGrow[0]
 															? flexGrow[0]
-															: '',
-														value,
-														undefined !== flexGrow && undefined !== flexGrow[2]
-															? flexGrow[2]
-															: '',
-													],
-												});
-											}}
-											mobileValue={
-												undefined !== flexGrow && undefined !== flexGrow[2] ? flexGrow[2] : ''
-											}
-											onChangeMobile={(value) => {
-												setAttributes({
-													flexGrow: [
-														undefined !== flexGrow && undefined !== flexGrow[0]
-															? flexGrow[0]
-															: '',
+															: ''
+													}
+													onChange={(value) => {
+														setAttributes({
+															flexGrow: [
+																value,
+																undefined !== flexGrow && undefined !== flexGrow[1]
+																	? flexGrow[1]
+																	: '',
+																undefined !== flexGrow && undefined !== flexGrow[2]
+																	? flexGrow[2]
+																	: '',
+															],
+														});
+													}}
+													tabletValue={
 														undefined !== flexGrow && undefined !== flexGrow[1]
 															? flexGrow[1]
-															: '',
-														value,
-													],
-												});
-											}}
-											min={0}
-											max={200}
-											step={1}
-											showUnits={false}
-											reset={true}
-										/>
-										<RangeControl
-											label={__('Z Index Control', 'kadence-blocks')}
-											value={zIndex}
-											onChange={(value) => {
-												setAttributes({
-													zIndex: value,
-												});
-											}}
-											min={-200}
-											max={200}
-											reset={true}
-										/>
-										{inRowBlock && (
-											<RangeControl
-												label={__('Mobile Collapse Order', 'kadence-blocks')}
-												value={collapseOrder}
-												onChange={(value) => {
-													setAttributes({
-														collapseOrder: value,
-													});
-												}}
-												min={-10}
-												max={10}
-												reset={true}
-											/>
+															: ''
+													}
+													onChangeTablet={(value) => {
+														setAttributes({
+															flexGrow: [
+																undefined !== flexGrow && undefined !== flexGrow[0]
+																	? flexGrow[0]
+																	: '',
+																value,
+																undefined !== flexGrow && undefined !== flexGrow[2]
+																	? flexGrow[2]
+																	: '',
+															],
+														});
+													}}
+													mobileValue={
+														undefined !== flexGrow && undefined !== flexGrow[2]
+															? flexGrow[2]
+															: ''
+													}
+													onChangeMobile={(value) => {
+														setAttributes({
+															flexGrow: [
+																undefined !== flexGrow && undefined !== flexGrow[0]
+																	? flexGrow[0]
+																	: '',
+																undefined !== flexGrow && undefined !== flexGrow[1]
+																	? flexGrow[1]
+																	: '',
+																value,
+															],
+														});
+													}}
+													min={0}
+													max={200}
+													step={1}
+													showUnits={false}
+													reset={true}
+												/>
+												<RangeControl
+													label={__('Z Index Control', 'kadence-blocks')}
+													value={zIndex}
+													onChange={(value) => {
+														setAttributes({
+															zIndex: value,
+														});
+													}}
+													min={-200}
+													max={200}
+													reset={true}
+												/>
+												{inRowBlock && (
+													<RangeControl
+														label={__('Mobile Collapse Order', 'kadence-blocks')}
+														value={collapseOrder}
+														onChange={(value) => {
+															setAttributes({
+																collapseOrder: value,
+															});
+														}}
+														min={-10}
+														max={10}
+														reset={true}
+													/>
+												)}
+											</>
 										)}
 									</KadencePanelBody>
 								)}
-								<KadencePanelBody
-									title={__('Sticky Settings', 'kadence-blocks')}
-									initialOpen={false}
-									panelName={'kb-col-sticky-settings'}
-								>
-									<ToggleControl
-										label={__('Make sticky', 'kadence-blocks')}
-										help={__(
-											'This will stick the section to viewport for the height of outer container.',
-											'kadence-blocks'
-										)}
-										checked={undefined !== sticky ? sticky : false}
-										onChange={(value) => setAttributes({ sticky: value })}
-									/>
-									{sticky && (
-										<ResponsiveRangeControls
-											label={__('Sticky Header Offset', 'kadence-blocks')}
-											value={
-												undefined !== stickyOffset && undefined !== stickyOffset[0]
-													? stickyOffset[0]
-													: ''
-											}
-											onChange={(value) => {
-												setAttributes({
-													stickyOffset: [
-														value,
-														undefined !== stickyOffset && undefined !== stickyOffset[1]
-															? stickyOffset[1]
-															: '',
-														undefined !== stickyOffset && undefined !== stickyOffset[2]
-															? stickyOffset[2]
-															: '',
-													],
-												});
-											}}
-											tabletValue={
-												undefined !== stickyOffset && undefined !== stickyOffset[1]
-													? stickyOffset[1]
-													: ''
-											}
-											onChangeTablet={(value) => {
-												setAttributes({
-													stickyOffset: [
+								{!isSiteStylesPanel && (
+									<>
+										<KadencePanelBody
+											title={__('Sticky Settings', 'kadence-blocks')}
+											initialOpen={false}
+											panelName={'kb-col-sticky-settings'}
+										>
+											<ToggleControl
+												label={__('Make sticky', 'kadence-blocks')}
+												help={__(
+													'This will stick the section to viewport for the height of outer container.',
+													'kadence-blocks'
+												)}
+												checked={undefined !== sticky ? sticky : false}
+												onChange={(value) => setAttributes({ sticky: value })}
+											/>
+											{sticky && (
+												<ResponsiveRangeControls
+													label={__('Sticky Header Offset', 'kadence-blocks')}
+													value={
 														undefined !== stickyOffset && undefined !== stickyOffset[0]
 															? stickyOffset[0]
-															: '',
-														value,
-														undefined !== stickyOffset && undefined !== stickyOffset[2]
-															? stickyOffset[2]
-															: '',
-													],
-												});
-											}}
-											mobileValue={
-												undefined !== stickyOffset && undefined !== stickyOffset[2]
-													? stickyOffset[2]
-													: ''
-											}
-											onChangeMobile={(value) => {
-												setAttributes({
-													stickyOffset: [
-														undefined !== stickyOffset && undefined !== stickyOffset[0]
-															? stickyOffset[0]
-															: '',
+															: ''
+													}
+													onChange={(value) => {
+														setAttributes({
+															stickyOffset: [
+																value,
+																undefined !== stickyOffset &&
+																undefined !== stickyOffset[1]
+																	? stickyOffset[1]
+																	: '',
+																undefined !== stickyOffset &&
+																undefined !== stickyOffset[2]
+																	? stickyOffset[2]
+																	: '',
+															],
+														});
+													}}
+													tabletValue={
 														undefined !== stickyOffset && undefined !== stickyOffset[1]
 															? stickyOffset[1]
-															: '',
-														value,
-													],
-												});
-											}}
-											min={0}
-											max={stickyOffsetUnit === 'px' ? 2000 : 100}
-											step={1}
-											unit={stickyOffsetUnit ? stickyOffsetUnit : 'px'}
-											onUnit={(value) => {
-												setAttributes({ stickyOffsetUnit: value });
-											}}
-											units={['px', 'rem', 'vh']}
-											defaultValue={1}
-											reset={true}
+															: ''
+													}
+													onChangeTablet={(value) => {
+														setAttributes({
+															stickyOffset: [
+																undefined !== stickyOffset &&
+																undefined !== stickyOffset[0]
+																	? stickyOffset[0]
+																	: '',
+																value,
+																undefined !== stickyOffset &&
+																undefined !== stickyOffset[2]
+																	? stickyOffset[2]
+																	: '',
+															],
+														});
+													}}
+													mobileValue={
+														undefined !== stickyOffset && undefined !== stickyOffset[2]
+															? stickyOffset[2]
+															: ''
+													}
+													onChangeMobile={(value) => {
+														setAttributes({
+															stickyOffset: [
+																undefined !== stickyOffset &&
+																undefined !== stickyOffset[0]
+																	? stickyOffset[0]
+																	: '',
+																undefined !== stickyOffset &&
+																undefined !== stickyOffset[1]
+																	? stickyOffset[1]
+																	: '',
+																value,
+															],
+														});
+													}}
+													min={0}
+													max={stickyOffsetUnit === 'px' ? 2000 : 100}
+													step={1}
+													unit={stickyOffsetUnit ? stickyOffsetUnit : 'px'}
+													onUnit={(value) => {
+														setAttributes({ stickyOffsetUnit: value });
+													}}
+													units={['px', 'rem', 'vh']}
+													defaultValue={1}
+													reset={true}
+												/>
+											)}
+										</KadencePanelBody>
+										<KadencePanelBody
+											title={__('Visibility Settings', 'kadence-blocks')}
+											panelName={'kb-col-visibility-settings'}
+											initialOpen={false}
+										>
+											<ToggleControl
+												label={__('Hide on Desktop', 'kadence-blocks')}
+												checked={undefined !== vsdesk ? vsdesk : false}
+												onChange={(value) => setAttributes({ vsdesk: value })}
+											/>
+											<ToggleControl
+												label={__('Hide on Tablet', 'kadence-blocks')}
+												checked={undefined !== vstablet ? vstablet : false}
+												onChange={(value) => setAttributes({ vstablet: value })}
+											/>
+											<ToggleControl
+												label={__('Hide on Mobile', 'kadence-blocks')}
+												checked={undefined !== vsmobile ? vsmobile : false}
+												onChange={(value) => setAttributes({ vsmobile: value })}
+											/>
+										</KadencePanelBody>
+										{inFormBlock && <KadenceFormConditionals {...props} />}
+										<KadenceBlockDefaults
+											attributes={attributes}
+											defaultAttributes={metadata.attributes}
+											blockSlug={metadata.name}
+											excludedAttrs={nonTransAttrs}
 										/>
-									)}
-								</KadencePanelBody>
-								<KadencePanelBody
-									title={__('Visibility Settings', 'kadence-blocks')}
-									panelName={'kb-col-visibility-settings'}
-									initialOpen={false}
-								>
-									<ToggleControl
-										label={__('Hide on Desktop', 'kadence-blocks')}
-										checked={undefined !== vsdesk ? vsdesk : false}
-										onChange={(value) => setAttributes({ vsdesk: value })}
-									/>
-									<ToggleControl
-										label={__('Hide on Tablet', 'kadence-blocks')}
-										checked={undefined !== vstablet ? vstablet : false}
-										onChange={(value) => setAttributes({ vstablet: value })}
-									/>
-									<ToggleControl
-										label={__('Hide on Mobile', 'kadence-blocks')}
-										checked={undefined !== vsmobile ? vsmobile : false}
-										onChange={(value) => setAttributes({ vsmobile: value })}
-									/>
-								</KadencePanelBody>
-								{inFormBlock && <KadenceFormConditionals {...props} />}
-								<KadenceBlockDefaults
-									attributes={attributes}
-									defaultAttributes={metadata.attributes}
-									blockSlug={metadata.name}
-									excludedAttrs={nonTransAttrs}
-								/>
+									</>
+								)}
 							</>
 						)}
 
@@ -2701,13 +2867,17 @@ function SectionEdit(props) {
 									<HoverToggleControl
 										hover={
 											<>
-												<BackgroundTypeControl
-													label={__('Hover Type', 'kadence-blocks')}
-													type={backgroundHoverType ? backgroundHoverType : 'normal'}
-													onChange={(value) => setAttributes({ backgroundHoverType: value })}
-													allowedTypes={['normal', 'gradient']}
-												/>
-												{'gradient' === backgroundHoverType && (
+												{!isSiteStylesPanel && (
+													<BackgroundTypeControl
+														label={__('Hover Type', 'kadence-blocks')}
+														type={backgroundHoverType ? backgroundHoverType : 'normal'}
+														onChange={(value) =>
+															setAttributes({ backgroundHoverType: value })
+														}
+														allowedTypes={['normal', 'gradient']}
+													/>
+												)}
+												{!isSiteStylesPanel && 'gradient' === backgroundHoverType && (
 													<GradientControl
 														value={gradientHover}
 														onChange={(value) => setAttributes({ gradientHover: value })}
@@ -2716,121 +2886,135 @@ function SectionEdit(props) {
 												)}
 												{'gradient' !== backgroundHoverType && (
 													<>
-														<PopColorControl
+														<ColorControl
 															label={__('Background Color', 'kadence-blocks')}
 															value={backgroundHover ? backgroundHover : ''}
-															default={''}
-															onChange={(value) =>
-																setAttributes({ backgroundHover: value })
-															}
-														/>
-														<KadenceBackgroundControl
-															label={__('Background Image', 'kadence-blocks')}
-															hasImage={hasHoverBackgroundImage}
-															imageURL={
-																backgroundImgHover &&
-																backgroundImgHover[0] &&
-																backgroundImgHover[0].bgImg
-																	? backgroundImgHover[0].bgImg
-																	: ''
-															}
-															imageID={
-																backgroundImgHover &&
-																backgroundImgHover[0] &&
-																backgroundImgHover[0].bgImgID
-																	? backgroundImgHover[0].bgImgID
-																	: ''
-															}
-															imagePosition={
-																backgroundImgHover &&
-																backgroundImgHover[0] &&
-																backgroundImgHover[0].bgImgPosition
-																	? backgroundImgHover[0].bgImgPosition
-																	: 'center center'
-															}
-															imageSize={
-																backgroundImgHover &&
-																backgroundImgHover[0] &&
-																backgroundImgHover[0].bgImgSize
-																	? backgroundImgHover[0].bgImgSize
-																	: 'cover'
-															}
-															imageRepeat={
-																backgroundImgHover &&
-																backgroundImgHover[0] &&
-																backgroundImgHover[0].bgImgRepeat
-																	? backgroundImgHover[0].bgImgRepeat
-																	: 'no-repeat'
-															}
-															imageAttachment={
-																backgroundImgHover &&
-																backgroundImgHover[0] &&
-																backgroundImgHover[0].bgImgAttachment
-																	? backgroundImgHover[0].bgImgAttachment
-																	: 'scroll'
-															}
-															onRemoveImage={onRemoveHoverBGImage}
-															onSaveImage={(img) => {
-																saveHoverBackgroundImage({
-																	bgImgID: img.id,
-																	bgImg: img.url,
-																});
+															groups={colorGroups}
+															status={{
+																bound: !!tokenBinding.backgroundHover?.bound,
+																modified: !!tokenBinding.backgroundHover?.overridden,
 															}}
-															onSaveURL={(newURL) => {
-																if (
-																	newURL !==
-																	(backgroundImgHover &&
+															onReset={() => resetToken('backgroundHover')}
+															onPick={(alias) =>
+																setAttributes({ backgroundHover: alias })
+															}
+															onCustom={(literal) =>
+																setAttributes({ backgroundHover: literal })
+															}
+															onClear={() => setAttributes({ backgroundHover: '' })}
+															resolveLiteral={resolveColorLiteral}
+														/>
+														{!isSiteStylesPanel && (
+															<KadenceBackgroundControl
+																label={__('Background Image', 'kadence-blocks')}
+																hasImage={hasHoverBackgroundImage}
+																imageURL={
+																	backgroundImgHover &&
 																	backgroundImgHover[0] &&
 																	backgroundImgHover[0].bgImg
 																		? backgroundImgHover[0].bgImg
-																		: '')
-																) {
-																	saveHoverBackgroundImage({
-																		bgImgID: undefined,
-																		bgImg: newURL,
-																	});
+																		: ''
 																}
-															}}
-															onSavePosition={(value) =>
-																saveHoverBackgroundImage({ bgImgPosition: value })
-															}
-															onSaveSize={(value) =>
-																saveHoverBackgroundImage({ bgImgSize: value })
-															}
-															onSaveRepeat={(value) =>
-																saveHoverBackgroundImage({ bgImgRepeat: value })
-															}
-															onSaveAttachment={(value) =>
-																saveHoverBackgroundImage({ bgImgAttachment: value })
-															}
-															disableMediaButtons={
-																backgroundImgHover &&
-																backgroundImgHover[0] &&
-																backgroundImgHover[0].bgImg
-																	? backgroundImgHover[0].bgImg
-																	: ''
-															}
-															dynamicAttribute="backgroundImgHover:0:bgImg"
-															isSelected={isSelected}
-															attributes={attributes}
-															setAttributes={setAttributes}
-															name={'kadence/column'}
-															clientId={clientId}
-															context={context}
-														/>
+																imageID={
+																	backgroundImgHover &&
+																	backgroundImgHover[0] &&
+																	backgroundImgHover[0].bgImgID
+																		? backgroundImgHover[0].bgImgID
+																		: ''
+																}
+																imagePosition={
+																	backgroundImgHover &&
+																	backgroundImgHover[0] &&
+																	backgroundImgHover[0].bgImgPosition
+																		? backgroundImgHover[0].bgImgPosition
+																		: 'center center'
+																}
+																imageSize={
+																	backgroundImgHover &&
+																	backgroundImgHover[0] &&
+																	backgroundImgHover[0].bgImgSize
+																		? backgroundImgHover[0].bgImgSize
+																		: 'cover'
+																}
+																imageRepeat={
+																	backgroundImgHover &&
+																	backgroundImgHover[0] &&
+																	backgroundImgHover[0].bgImgRepeat
+																		? backgroundImgHover[0].bgImgRepeat
+																		: 'no-repeat'
+																}
+																imageAttachment={
+																	backgroundImgHover &&
+																	backgroundImgHover[0] &&
+																	backgroundImgHover[0].bgImgAttachment
+																		? backgroundImgHover[0].bgImgAttachment
+																		: 'scroll'
+																}
+																onRemoveImage={onRemoveHoverBGImage}
+																onSaveImage={(img) => {
+																	saveHoverBackgroundImage({
+																		bgImgID: img.id,
+																		bgImg: img.url,
+																	});
+																}}
+																onSaveURL={(newURL) => {
+																	if (
+																		newURL !==
+																		(backgroundImgHover &&
+																		backgroundImgHover[0] &&
+																		backgroundImgHover[0].bgImg
+																			? backgroundImgHover[0].bgImg
+																			: '')
+																	) {
+																		saveHoverBackgroundImage({
+																			bgImgID: undefined,
+																			bgImg: newURL,
+																		});
+																	}
+																}}
+																onSavePosition={(value) =>
+																	saveHoverBackgroundImage({ bgImgPosition: value })
+																}
+																onSaveSize={(value) =>
+																	saveHoverBackgroundImage({ bgImgSize: value })
+																}
+																onSaveRepeat={(value) =>
+																	saveHoverBackgroundImage({ bgImgRepeat: value })
+																}
+																onSaveAttachment={(value) =>
+																	saveHoverBackgroundImage({ bgImgAttachment: value })
+																}
+																disableMediaButtons={
+																	backgroundImgHover &&
+																	backgroundImgHover[0] &&
+																	backgroundImgHover[0].bgImg
+																		? backgroundImgHover[0].bgImg
+																		: ''
+																}
+																dynamicAttribute="backgroundImgHover:0:bgImg"
+																isSelected={isSelected}
+																attributes={attributes}
+																setAttributes={setAttributes}
+																name={'kadence/column'}
+																clientId={clientId}
+																context={context}
+															/>
+														)}
 													</>
 												)}
 											</>
 										}
 										normal={
 											<>
-												<BackgroundTypeControl
-													label={__('Type', 'kadence-blocks')}
-													type={backgroundType ? backgroundType : 'normal'}
-													onChange={(value) => setAttributes({ backgroundType: value })}
-													allowedTypes={['normal', 'gradient']}
-												/>
-												{'gradient' === backgroundType && (
+												{!isSiteStylesPanel && (
+													<BackgroundTypeControl
+														label={__('Type', 'kadence-blocks')}
+														type={backgroundType ? backgroundType : 'normal'}
+														onChange={(value) => setAttributes({ backgroundType: value })}
+														allowedTypes={['normal', 'gradient']}
+													/>
+												)}
+												{!isSiteStylesPanel && 'gradient' === backgroundType && (
 													<GradientControl
 														value={gradient}
 														onChange={(value) => setAttributes({ gradient: value })}
@@ -2839,110 +3023,140 @@ function SectionEdit(props) {
 												)}
 												{'gradient' !== backgroundType && (
 													<>
-														<PopColorControl
+														<ColorControl
 															label={__('Background Color', 'kadence-blocks')}
 															value={background ? background : ''}
-															default={''}
-															opacityValue={backgroundOpacity}
-															onChange={(value) => setAttributes({ background: value })}
-															onOpacityChange={(value) =>
-																setAttributes({ backgroundOpacity: value })
-															}
-														/>
-														<KadenceBackgroundControl
-															label={__('Background Image', 'kadence-blocks')}
-															hasImage={hasBackgroundImage}
-															imageURL={
-																backgroundImg &&
-																backgroundImg[0] &&
-																backgroundImg[0].bgImg
-																	? backgroundImg[0].bgImg
-																	: ''
-															}
-															imageID={
-																backgroundImg &&
-																backgroundImg[0] &&
-																backgroundImg[0].bgImgID
-																	? backgroundImg[0].bgImgID
-																	: ''
-															}
-															imagePosition={
-																backgroundImg &&
-																backgroundImg[0] &&
-																backgroundImg[0].bgImgPosition
-																	? backgroundImg[0].bgImgPosition
-																	: 'center center'
-															}
-															imageSize={
-																backgroundImg &&
-																backgroundImg[0] &&
-																backgroundImg[0].bgImgSize
-																	? backgroundImg[0].bgImgSize
-																	: 'cover'
-															}
-															imageRepeat={
-																backgroundImg &&
-																backgroundImg[0] &&
-																backgroundImg[0].bgImgRepeat
-																	? backgroundImg[0].bgImgRepeat
-																	: 'no-repeat'
-															}
-															imageAttachment={
-																backgroundImg &&
-																backgroundImg[0] &&
-																backgroundImg[0].bgImgAttachment
-																	? backgroundImg[0].bgImgAttachment
-																	: 'scroll'
-															}
-															onRemoveImage={onRemoveBGImage}
-															onSaveImage={(img) => {
-																saveBackgroundImage({
-																	bgImgID: img.id,
-																	bgImg: img.url,
-																});
+															groups={colorGroups}
+															status={{
+																bound: !!tokenBinding.background?.bound,
+																modified: !!tokenBinding.background?.overridden,
 															}}
-															onSaveURL={(newURL) => {
-																if (
-																	newURL !==
-																	(backgroundImg &&
+															onReset={() => resetToken('background')}
+															onPick={(alias) => setAttributes({ background: alias })}
+															onCustom={(literal) =>
+																setAttributes({ background: literal })
+															}
+															onClear={() => setAttributes({ background: '' })}
+															resolveLiteral={resolveColorLiteral}
+														/>
+														{/* Opacity applies to a literal color only, and that is
+														    the render path's own rule rather than this control's:
+														    `KadenceColorOutput` runs the token filter FIRST and
+														    returns the resolved `var()` without ever reaching the
+														    `hexToRGBA` branch, so a token's own alpha is the only
+														    one that can apply to it. Showing the slider for a
+														    token pick would offer a setting that silently does
+														    nothing. `PopColorControl` carried this as a second
+														    channel inside itself; `ColorControl` is single-value,
+														    so it stands beside it. */}
+														{!isTokenAlias(background) && (
+															<RangeControl
+																label={__('Background Opacity', 'kadence-blocks')}
+																value={backgroundOpacity}
+																onChange={(value) =>
+																	setAttributes({ backgroundOpacity: value })
+																}
+																min={0}
+																max={1}
+																step={0.01}
+															/>
+														)}
+														{!isSiteStylesPanel && (
+															<KadenceBackgroundControl
+																label={__('Background Image', 'kadence-blocks')}
+																hasImage={hasBackgroundImage}
+																imageURL={
+																	backgroundImg &&
 																	backgroundImg[0] &&
 																	backgroundImg[0].bgImg
 																		? backgroundImg[0].bgImg
-																		: '')
-																) {
-																	saveBackgroundImage({
-																		bgImgID: undefined,
-																		bgImg: newURL,
-																	});
+																		: ''
 																}
-															}}
-															onSavePosition={(value) =>
-																saveBackgroundImage({ bgImgPosition: value })
-															}
-															onSaveSize={(value) =>
-																saveBackgroundImage({ bgImgSize: value })
-															}
-															onSaveRepeat={(value) =>
-																saveBackgroundImage({ bgImgRepeat: value })
-															}
-															onSaveAttachment={(value) =>
-																saveBackgroundImage({ bgImgAttachment: value })
-															}
-															disableMediaButtons={
-																backgroundImg &&
-																backgroundImg[0] &&
-																backgroundImg[0].bgImg
-																	? backgroundImg[0].bgImg
-																	: ''
-															}
-															dynamicAttribute="backgroundImg:0:bgImg"
-															isSelected={isSelected}
-															attributes={attributes}
-															setAttributes={setAttributes}
-															name={'kadence/column'}
-															clientId={clientId}
-															context={context}
-														/>
+																imageID={
+																	backgroundImg &&
+																	backgroundImg[0] &&
+																	backgroundImg[0].bgImgID
+																		? backgroundImg[0].bgImgID
+																		: ''
+																}
+																imagePosition={
+																	backgroundImg &&
+																	backgroundImg[0] &&
+																	backgroundImg[0].bgImgPosition
+																		? backgroundImg[0].bgImgPosition
+																		: 'center center'
+																}
+																imageSize={
+																	backgroundImg &&
+																	backgroundImg[0] &&
+																	backgroundImg[0].bgImgSize
+																		? backgroundImg[0].bgImgSize
+																		: 'cover'
+																}
+																imageRepeat={
+																	backgroundImg &&
+																	backgroundImg[0] &&
+																	backgroundImg[0].bgImgRepeat
+																		? backgroundImg[0].bgImgRepeat
+																		: 'no-repeat'
+																}
+																imageAttachment={
+																	backgroundImg &&
+																	backgroundImg[0] &&
+																	backgroundImg[0].bgImgAttachment
+																		? backgroundImg[0].bgImgAttachment
+																		: 'scroll'
+																}
+																onRemoveImage={onRemoveBGImage}
+																onSaveImage={(img) => {
+																	saveBackgroundImage({
+																		bgImgID: img.id,
+																		bgImg: img.url,
+																	});
+																}}
+																onSaveURL={(newURL) => {
+																	if (
+																		newURL !==
+																		(backgroundImg &&
+																		backgroundImg[0] &&
+																		backgroundImg[0].bgImg
+																			? backgroundImg[0].bgImg
+																			: '')
+																	) {
+																		saveBackgroundImage({
+																			bgImgID: undefined,
+																			bgImg: newURL,
+																		});
+																	}
+																}}
+																onSavePosition={(value) =>
+																	saveBackgroundImage({ bgImgPosition: value })
+																}
+																onSaveSize={(value) =>
+																	saveBackgroundImage({ bgImgSize: value })
+																}
+																onSaveRepeat={(value) =>
+																	saveBackgroundImage({ bgImgRepeat: value })
+																}
+																onSaveAttachment={(value) =>
+																	saveBackgroundImage({ bgImgAttachment: value })
+																}
+																disableMediaButtons={
+																	backgroundImg &&
+																	backgroundImg[0] &&
+																	backgroundImg[0].bgImg
+																		? backgroundImg[0].bgImg
+																		: ''
+																}
+																dynamicAttribute="backgroundImg:0:bgImg"
+																isSelected={isSelected}
+																attributes={attributes}
+																setAttributes={setAttributes}
+																name={'kadence/column'}
+																clientId={clientId}
+																context={context}
+															/>
+														)}
 													</>
 												)}
 											</>
@@ -2950,311 +3164,327 @@ function SectionEdit(props) {
 									/>
 								</KadencePanelBody>
 
-								<>
-									{applyFilters(
-										'kadence.styleControlsBackdropFilter',
-										styleControlsBackdropFilter,
-										props
-									)}
-								</>
+								{!isSiteStylesPanel && (
+									<>
+										{applyFilters(
+											'kadence.styleControlsBackdropFilter',
+											styleControlsBackdropFilter,
+											props
+										)}
+									</>
+								)}
 
-								<KadencePanelBody
-									title={__('Background Overlay', 'kadence-blocks')}
-									initialOpen={false}
-									panelName={'kb-col-bg-overlay-settings'}
-								>
-									<HoverToggleControl
-										hover={
-											<>
-												<BackgroundTypeControl
-													label={__('Hover Type', 'kadence-blocks')}
-													type={overlayHoverType ? overlayHoverType : 'normal'}
-													onChange={(value) => setAttributes({ overlayHoverType: value })}
-													allowedTypes={['normal', 'gradient']}
-												/>
-												<RangeControl
-													label={__('Overlay Opacity', 'kadence-blocks')}
-													value={overlayHoverOpacity}
-													onChange={(value) => {
-														setAttributes({
-															overlayHoverOpacity: value,
-														});
-													}}
-													step={0.01}
-													min={0}
-													max={1}
-													reset={true}
-												/>
-												{'gradient' === overlayHoverType && (
-													<GradientControl
-														value={overlayGradientHover}
-														onChange={(value) =>
-															setAttributes({ overlayGradientHover: value })
-														}
-														gradients={[]}
+								{!isSiteStylesPanel && (
+									<KadencePanelBody
+										title={__('Background Overlay', 'kadence-blocks')}
+										initialOpen={false}
+										panelName={'kb-col-bg-overlay-settings'}
+									>
+										<HoverToggleControl
+											hover={
+												<>
+													<BackgroundTypeControl
+														label={__('Hover Type', 'kadence-blocks')}
+														type={overlayHoverType ? overlayHoverType : 'normal'}
+														onChange={(value) => setAttributes({ overlayHoverType: value })}
+														allowedTypes={['normal', 'gradient']}
 													/>
-												)}
-												{'gradient' !== overlayHoverType && (
-													<>
-														<PopColorControl
-															label={__('Background Color', 'kadence-blocks')}
-															value={overlayHover ? overlayHover : ''}
-															default={''}
-															onChange={(value) => setAttributes({ overlayHover: value })}
+													<RangeControl
+														label={__('Overlay Opacity', 'kadence-blocks')}
+														value={overlayHoverOpacity}
+														onChange={(value) => {
+															setAttributes({
+																overlayHoverOpacity: value,
+															});
+														}}
+														step={0.01}
+														min={0}
+														max={1}
+														reset={true}
+													/>
+													{'gradient' === overlayHoverType && (
+														<GradientControl
+															value={overlayGradientHover}
+															onChange={(value) =>
+																setAttributes({ overlayGradientHover: value })
+															}
+															gradients={[]}
 														/>
-														<KadenceBackgroundControl
-															label={__('Background Image', 'kadence-blocks')}
-															hasImage={hasHoverOverlayImage}
-															imageURL={
-																overlayImgHover &&
-																overlayImgHover[0] &&
-																overlayImgHover[0].bgImg
-																	? overlayImgHover[0].bgImg
-																	: ''
-															}
-															imageID={
-																overlayImgHover &&
-																overlayImgHover[0] &&
-																overlayImgHover[0].bgImgID
-																	? overlayImgHover[0].bgImgID
-																	: ''
-															}
-															imagePosition={
-																overlayImgHover &&
-																overlayImgHover[0] &&
-																overlayImgHover[0].bgImgPosition
-																	? overlayImgHover[0].bgImgPosition
-																	: 'center center'
-															}
-															imageSize={
-																overlayImgHover &&
-																overlayImgHover[0] &&
-																overlayImgHover[0].bgImgSize
-																	? overlayImgHover[0].bgImgSize
-																	: 'cover'
-															}
-															imageRepeat={
-																overlayImgHover &&
-																overlayImgHover[0] &&
-																overlayImgHover[0].bgImgRepeat
-																	? overlayImgHover[0].bgImgRepeat
-																	: 'no-repeat'
-															}
-															imageAttachment={
-																overlayImgHover &&
-																overlayImgHover[0] &&
-																overlayImgHover[0].bgImgAttachment
-																	? overlayImgHover[0].bgImgAttachment
-																	: 'scroll'
-															}
-															onRemoveImage={onRemoveHoverOverlayImage}
-															onSaveImage={(img) => {
-																saveHoverOverlayImage({
-																	bgImgID: img.id,
-																	bgImg: img.url,
-																});
-															}}
-															onSaveURL={(newURL) => {
-																if (
-																	newURL !==
-																	(overlayImgHover &&
+													)}
+													{'gradient' !== overlayHoverType && (
+														<>
+															<PopColorControl
+																label={__('Background Color', 'kadence-blocks')}
+																value={overlayHover ? overlayHover : ''}
+																default={''}
+																onChange={(value) =>
+																	setAttributes({ overlayHover: value })
+																}
+															/>
+															<KadenceBackgroundControl
+																label={__('Background Image', 'kadence-blocks')}
+																hasImage={hasHoverOverlayImage}
+																imageURL={
+																	overlayImgHover &&
 																	overlayImgHover[0] &&
 																	overlayImgHover[0].bgImg
 																		? overlayImgHover[0].bgImg
-																		: '')
-																) {
+																		: ''
+																}
+																imageID={
+																	overlayImgHover &&
+																	overlayImgHover[0] &&
+																	overlayImgHover[0].bgImgID
+																		? overlayImgHover[0].bgImgID
+																		: ''
+																}
+																imagePosition={
+																	overlayImgHover &&
+																	overlayImgHover[0] &&
+																	overlayImgHover[0].bgImgPosition
+																		? overlayImgHover[0].bgImgPosition
+																		: 'center center'
+																}
+																imageSize={
+																	overlayImgHover &&
+																	overlayImgHover[0] &&
+																	overlayImgHover[0].bgImgSize
+																		? overlayImgHover[0].bgImgSize
+																		: 'cover'
+																}
+																imageRepeat={
+																	overlayImgHover &&
+																	overlayImgHover[0] &&
+																	overlayImgHover[0].bgImgRepeat
+																		? overlayImgHover[0].bgImgRepeat
+																		: 'no-repeat'
+																}
+																imageAttachment={
+																	overlayImgHover &&
+																	overlayImgHover[0] &&
+																	overlayImgHover[0].bgImgAttachment
+																		? overlayImgHover[0].bgImgAttachment
+																		: 'scroll'
+																}
+																onRemoveImage={onRemoveHoverOverlayImage}
+																onSaveImage={(img) => {
 																	saveHoverOverlayImage({
-																		bgImgID: undefined,
-																		bgImg: newURL,
+																		bgImgID: img.id,
+																		bgImg: img.url,
 																	});
+																}}
+																onSaveURL={(newURL) => {
+																	if (
+																		newURL !==
+																		(overlayImgHover &&
+																		overlayImgHover[0] &&
+																		overlayImgHover[0].bgImg
+																			? overlayImgHover[0].bgImg
+																			: '')
+																	) {
+																		saveHoverOverlayImage({
+																			bgImgID: undefined,
+																			bgImg: newURL,
+																		});
+																	}
+																}}
+																onSavePosition={(value) =>
+																	saveHoverOverlayImage({ bgImgPosition: value })
 																}
-															}}
-															onSavePosition={(value) =>
-																saveHoverOverlayImage({ bgImgPosition: value })
-															}
-															onSaveSize={(value) =>
-																saveHoverOverlayImage({ bgImgSize: value })
-															}
-															onSaveRepeat={(value) =>
-																saveHoverOverlayImage({ bgImgRepeat: value })
-															}
-															onSaveAttachment={(value) =>
-																saveHoverOverlayImage({ bgImgAttachment: value })
-															}
-															disableMediaButtons={
-																overlayImgHover &&
-																overlayImgHover[0] &&
-																overlayImgHover[0].bgImg
-																	? overlayImgHover[0].bgImg
-																	: ''
-															}
-															dynamicAttribute="overlayImgHover:0:bgImg"
-															isSelected={isSelected}
-															attributes={attributes}
-															setAttributes={setAttributes}
-															name={'kadence/column'}
-															clientId={clientId}
-															context={context}
-														/>
-														<SelectControl
-															label={__('Hover Blend Mode', 'kadence-blocks')}
-															value={
-																hoverOverlayBlendMode ? hoverOverlayBlendMode : 'none'
-															}
-															options={BLEND_OPTIONS}
-															onChange={(value) =>
-																setAttributes({ hoverOverlayBlendMode: value })
-															}
-														/>
-														<p>
-															{__(
-																'Notice: Blend Mode not supported in all browsers',
-																'kadence-blocks'
-															)}
-														</p>
-													</>
-												)}
-											</>
-										}
-										normal={
-											<>
-												<BackgroundTypeControl
-													label={__('Type', 'kadence-blocks')}
-													type={overlayType ? overlayType : 'normal'}
-													onChange={(value) => setAttributes({ overlayType: value })}
-													allowedTypes={['normal', 'gradient']}
-												/>
-												<RangeControl
-													label={__('Overlay Opacity', 'kadence-blocks')}
-													value={overlayOpacity}
-													defaultValue={metadata.attributes.overlayOpacity.default}
-													onChange={(value) => {
-														setAttributes({
-															overlayOpacity: value,
-														});
-													}}
-													step={0.01}
-													min={0}
-													max={1}
-													reset={true}
-												/>
-												{'gradient' === overlayType && (
-													<GradientControl
-														value={overlayGradient}
-														onChange={(value) => setAttributes({ overlayGradient: value })}
-														gradients={[]}
+																onSaveSize={(value) =>
+																	saveHoverOverlayImage({ bgImgSize: value })
+																}
+																onSaveRepeat={(value) =>
+																	saveHoverOverlayImage({ bgImgRepeat: value })
+																}
+																onSaveAttachment={(value) =>
+																	saveHoverOverlayImage({ bgImgAttachment: value })
+																}
+																disableMediaButtons={
+																	overlayImgHover &&
+																	overlayImgHover[0] &&
+																	overlayImgHover[0].bgImg
+																		? overlayImgHover[0].bgImg
+																		: ''
+																}
+																dynamicAttribute="overlayImgHover:0:bgImg"
+																isSelected={isSelected}
+																attributes={attributes}
+																setAttributes={setAttributes}
+																name={'kadence/column'}
+																clientId={clientId}
+																context={context}
+															/>
+															<SelectControl
+																label={__('Hover Blend Mode', 'kadence-blocks')}
+																value={
+																	hoverOverlayBlendMode
+																		? hoverOverlayBlendMode
+																		: 'none'
+																}
+																options={BLEND_OPTIONS}
+																onChange={(value) =>
+																	setAttributes({ hoverOverlayBlendMode: value })
+																}
+															/>
+															<p>
+																{__(
+																	'Notice: Blend Mode not supported in all browsers',
+																	'kadence-blocks'
+																)}
+															</p>
+														</>
+													)}
+												</>
+											}
+											normal={
+												<>
+													<BackgroundTypeControl
+														label={__('Type', 'kadence-blocks')}
+														type={overlayType ? overlayType : 'normal'}
+														onChange={(value) => setAttributes({ overlayType: value })}
+														allowedTypes={['normal', 'gradient']}
 													/>
-												)}
-												{'gradient' !== overlayType && (
-													<>
-														<PopColorControl
-															label={__('Background Color', 'kadence-blocks')}
-															value={overlay ? overlay : ''}
-															default={''}
-															onChange={(value) => setAttributes({ overlay: value })}
-														/>
-														<KadenceBackgroundControl
-															label={__('Background Image', 'kadence-blocks')}
-															hasImage={hasOverlayImage}
-															imageURL={
-																overlayImg && overlayImg[0] && overlayImg[0].bgImg
-																	? overlayImg[0].bgImg
-																	: ''
-															}
-															imageID={
-																overlayImg && overlayImg[0] && overlayImg[0].bgImgID
-																	? overlayImg[0].bgImgID
-																	: ''
-															}
-															imagePosition={
-																overlayImg &&
-																overlayImg[0] &&
-																overlayImg[0].bgImgPosition
-																	? overlayImg[0].bgImgPosition
-																	: 'center center'
-															}
-															imageSize={
-																overlayImg && overlayImg[0] && overlayImg[0].bgImgSize
-																	? overlayImg[0].bgImgSize
-																	: 'cover'
-															}
-															imageRepeat={
-																overlayImg && overlayImg[0] && overlayImg[0].bgImgRepeat
-																	? overlayImg[0].bgImgRepeat
-																	: 'no-repeat'
-															}
-															imageAttachment={
-																overlayImg &&
-																overlayImg[0] &&
-																overlayImg[0].bgImgAttachment
-																	? overlayImg[0].bgImgAttachment
-																	: 'scroll'
-															}
-															onRemoveImage={onRemoveOverlayImage}
-															onSaveImage={(img) => {
-																saveOverlayImage({
-																	bgImgID: img.id,
-																	bgImg: img.url,
-																});
-															}}
-															onSaveURL={(newURL) => {
-																if (
-																	newURL !==
-																	(overlayImg && overlayImg[0] && overlayImg[0].bgImg
-																		? overlayImg[0].bgImg
-																		: '')
-																) {
-																	saveOverlayImage({
-																		bgImgID: undefined,
-																		bgImg: newURL,
-																	});
-																}
-															}}
-															onSavePosition={(value) =>
-																saveOverlayImage({ bgImgPosition: value })
-															}
-															onSaveSize={(value) =>
-																saveOverlayImage({ bgImgSize: value })
-															}
-															onSaveRepeat={(value) =>
-																saveOverlayImage({ bgImgRepeat: value })
-															}
-															onSaveAttachment={(value) =>
-																saveOverlayImage({ bgImgAttachment: value })
-															}
-															disableMediaButtons={
-																overlayImg && overlayImg[0] && overlayImg[0].bgImg
-																	? overlayImg[0].bgImg
-																	: ''
-															}
-															dynamicAttribute="overlayImg:0:bgImg"
-															isSelected={isSelected}
-															attributes={attributes}
-															setAttributes={setAttributes}
-															name={'kadence/column'}
-															clientId={clientId}
-															context={context}
-														/>
-														<SelectControl
-															label={__('Blend Mode', 'kadence-blocks')}
-															value={overlayBlendMode ? overlayBlendMode : 'none'}
-															options={BLEND_OPTIONS}
+													<RangeControl
+														label={__('Overlay Opacity', 'kadence-blocks')}
+														value={overlayOpacity}
+														defaultValue={metadata.attributes.overlayOpacity.default}
+														onChange={(value) => {
+															setAttributes({
+																overlayOpacity: value,
+															});
+														}}
+														step={0.01}
+														min={0}
+														max={1}
+														reset={true}
+													/>
+													{'gradient' === overlayType && (
+														<GradientControl
+															value={overlayGradient}
 															onChange={(value) =>
-																setAttributes({ overlayBlendMode: value })
+																setAttributes({ overlayGradient: value })
 															}
+															gradients={[]}
 														/>
-														<p>
-															{__(
-																'Notice: Blend Mode not supported in all browsers',
-																'kadence-blocks'
-															)}
-														</p>
-													</>
-												)}
-											</>
-										}
-									/>
-								</KadencePanelBody>
+													)}
+													{'gradient' !== overlayType && (
+														<>
+															<PopColorControl
+																label={__('Background Color', 'kadence-blocks')}
+																value={overlay ? overlay : ''}
+																default={''}
+																onChange={(value) => setAttributes({ overlay: value })}
+															/>
+															<KadenceBackgroundControl
+																label={__('Background Image', 'kadence-blocks')}
+																hasImage={hasOverlayImage}
+																imageURL={
+																	overlayImg && overlayImg[0] && overlayImg[0].bgImg
+																		? overlayImg[0].bgImg
+																		: ''
+																}
+																imageID={
+																	overlayImg && overlayImg[0] && overlayImg[0].bgImgID
+																		? overlayImg[0].bgImgID
+																		: ''
+																}
+																imagePosition={
+																	overlayImg &&
+																	overlayImg[0] &&
+																	overlayImg[0].bgImgPosition
+																		? overlayImg[0].bgImgPosition
+																		: 'center center'
+																}
+																imageSize={
+																	overlayImg &&
+																	overlayImg[0] &&
+																	overlayImg[0].bgImgSize
+																		? overlayImg[0].bgImgSize
+																		: 'cover'
+																}
+																imageRepeat={
+																	overlayImg &&
+																	overlayImg[0] &&
+																	overlayImg[0].bgImgRepeat
+																		? overlayImg[0].bgImgRepeat
+																		: 'no-repeat'
+																}
+																imageAttachment={
+																	overlayImg &&
+																	overlayImg[0] &&
+																	overlayImg[0].bgImgAttachment
+																		? overlayImg[0].bgImgAttachment
+																		: 'scroll'
+																}
+																onRemoveImage={onRemoveOverlayImage}
+																onSaveImage={(img) => {
+																	saveOverlayImage({
+																		bgImgID: img.id,
+																		bgImg: img.url,
+																	});
+																}}
+																onSaveURL={(newURL) => {
+																	if (
+																		newURL !==
+																		(overlayImg &&
+																		overlayImg[0] &&
+																		overlayImg[0].bgImg
+																			? overlayImg[0].bgImg
+																			: '')
+																	) {
+																		saveOverlayImage({
+																			bgImgID: undefined,
+																			bgImg: newURL,
+																		});
+																	}
+																}}
+																onSavePosition={(value) =>
+																	saveOverlayImage({ bgImgPosition: value })
+																}
+																onSaveSize={(value) =>
+																	saveOverlayImage({ bgImgSize: value })
+																}
+																onSaveRepeat={(value) =>
+																	saveOverlayImage({ bgImgRepeat: value })
+																}
+																onSaveAttachment={(value) =>
+																	saveOverlayImage({ bgImgAttachment: value })
+																}
+																disableMediaButtons={
+																	overlayImg && overlayImg[0] && overlayImg[0].bgImg
+																		? overlayImg[0].bgImg
+																		: ''
+																}
+																dynamicAttribute="overlayImg:0:bgImg"
+																isSelected={isSelected}
+																attributes={attributes}
+																setAttributes={setAttributes}
+																name={'kadence/column'}
+																clientId={clientId}
+																context={context}
+															/>
+															<SelectControl
+																label={__('Blend Mode', 'kadence-blocks')}
+																value={overlayBlendMode ? overlayBlendMode : 'none'}
+																options={BLEND_OPTIONS}
+																onChange={(value) =>
+																	setAttributes({ overlayBlendMode: value })
+																}
+															/>
+															<p>
+																{__(
+																	'Notice: Blend Mode not supported in all browsers',
+																	'kadence-blocks'
+																)}
+															</p>
+														</>
+													)}
+												</>
+											}
+										/>
+									</KadencePanelBody>
+								)}
 								<KadencePanelBody
 									title={__('Border Styles', 'kadence-blocks')}
 									initialOpen={false}
@@ -3276,37 +3506,80 @@ function SectionEdit(props) {
 														setAttributes({ mobileBorderHoverStyle: value })
 													}
 												/>
-												<ResponsiveMeasurementControls
-													label={__('Border Radius', 'kadence-blocks')}
-													value={borderHoverRadius}
-													tabletValue={tabletBorderHoverRadius}
-													mobileValue={mobileBorderHoverRadius}
-													onChange={(value) => setAttributes({ borderHoverRadius: value })}
-													onChangeTablet={(value) =>
-														setAttributes({ tabletBorderHoverRadius: value })
-													}
-													onChangeMobile={(value) =>
-														setAttributes({ mobileBorderHoverRadius: value })
-													}
-													unit={borderHoverRadiusUnit}
-													units={['px', 'em', 'rem', '%']}
-													onUnit={(value) => setAttributes({ borderHoverRadiusUnit: value })}
-													max={
-														borderHoverRadiusUnit === 'em' ||
-														borderHoverRadiusUnit === 'rem'
-															? 24
-															: 500
-													}
-													step={
-														borderHoverRadiusUnit === 'em' ||
-														borderHoverRadiusUnit === 'rem'
-															? 0.1
-															: 1
-													}
-													min={0}
-													isBorderRadius={true}
-													allowEmpty={true}
-												/>
+												{borderRadiusTokens.length ? (
+													<EditorBoxControl
+														label={__('Border Radius', 'kadence-blocks')}
+														value={borderHoverRadiusForDevice.value}
+														onChange={(next) =>
+															setAttributes({
+																[borderHoverRadiusForDevice.attr]: next,
+															})
+														}
+														previewDevice={previewDevice}
+														onDeviceChange={setPreviewDevice}
+														tokens={borderRadiusTokens}
+														defaultValue={inheritedBorderHoverRadius.values}
+														inherited={anyCornerInherited(
+															inheritedBorderHoverRadius.inherited
+														)}
+														state={
+															tokenBinding.borderHoverRadius ?? borderHoverRadiusBinding
+														}
+														// The kind is stated rather than looked up.
+														// `usePresetBinding` only makes an entry for a property
+														// the ACTIVE preset resolves, so `resetToken` reads
+														// `undefined` on every preset that carries no hover
+														// radius -- and on any site with the registry inactive.
+														// That clears the desktop attribute to a bare `''`,
+														// leaving the tablet/mobile companions and the unit
+														// untouched and storing a string where the block declares
+														// a four-side array.
+														onReset={() =>
+															resetAttr(
+																'borderHoverRadius',
+																setAttributes,
+																'dimension',
+																metadata.attributes
+															)
+														}
+														isLinked={borderHoverRadiusIsLinked}
+														onToggleLink={toggleBorderHoverRadiusLink}
+														unit={borderHoverRadiusUnit}
+														units={['px', 'em', 'rem', '%']}
+														onUnit={(value) =>
+															setAttributes({ borderHoverRadiusUnit: value })
+														}
+														min={0}
+														max={borderHoverRadiusIsRelative ? 24 : 500}
+														step={borderHoverRadiusIsRelative ? 0.1 : 1}
+													/>
+												) : (
+													<ResponsiveMeasurementControls
+														label={__('Border Radius', 'kadence-blocks')}
+														value={borderHoverRadius}
+														tabletValue={tabletBorderHoverRadius}
+														mobileValue={mobileBorderHoverRadius}
+														onChange={(value) =>
+															setAttributes({ borderHoverRadius: value })
+														}
+														onChangeTablet={(value) =>
+															setAttributes({ tabletBorderHoverRadius: value })
+														}
+														onChangeMobile={(value) =>
+															setAttributes({ mobileBorderHoverRadius: value })
+														}
+														unit={borderHoverRadiusUnit}
+														units={['px', 'em', 'rem', '%']}
+														onUnit={(value) =>
+															setAttributes({ borderHoverRadiusUnit: value })
+														}
+														max={borderHoverRadiusIsRelative ? 24 : 500}
+														step={borderHoverRadiusIsRelative ? 0.1 : 1}
+														min={0}
+														isBorderRadius={true}
+														allowEmpty={true}
+													/>
+												)}
 												<BoxShadowControl
 													label={__('Box Shadow', 'kadence-blocks')}
 													enable={
@@ -3409,35 +3682,52 @@ function SectionEdit(props) {
 														setAttributes({ mobileBorderStyle: value })
 													}
 												/>
-												<ResponsiveMeasurementControls
-													label={__('Border Radius', 'kadence-blocks')}
-													value={borderRadius}
-													tabletValue={tabletBorderRadius}
-													mobileValue={mobileBorderRadius}
-													onChange={(value) => setAttributes({ borderRadius: value })}
-													onChangeTablet={(value) =>
-														setAttributes({ tabletBorderRadius: value })
-													}
-													onChangeMobile={(value) =>
-														setAttributes({ mobileBorderRadius: value })
-													}
-													unit={borderRadiusUnit}
-													units={['px', 'em', 'rem', '%']}
-													onUnit={(value) => setAttributes({ borderRadiusUnit: value })}
-													max={
-														borderRadiusUnit === 'em' || borderRadiusUnit === 'rem'
-															? 24
-															: 500
-													}
-													step={
-														borderRadiusUnit === 'em' || borderRadiusUnit === 'rem'
-															? 0.1
-															: 1
-													}
-													min={0}
-													isBorderRadius={true}
-													allowEmpty={true}
-												/>
+												{borderRadiusTokens.length ? (
+													<EditorBoxControl
+														label={__('Border Radius', 'kadence-blocks')}
+														value={borderRadiusForDevice.value}
+														onChange={(next) =>
+															setAttributes({ [borderRadiusForDevice.attr]: next })
+														}
+														previewDevice={previewDevice}
+														onDeviceChange={setPreviewDevice}
+														tokens={borderRadiusTokens}
+														defaultValue={inheritedBorderRadius.values}
+														inherited={anyCornerInherited(inheritedBorderRadius.inherited)}
+														state={tokenBinding.borderRadius}
+														onReset={() => resetToken('borderRadius')}
+														isLinked={borderRadiusIsLinked}
+														onToggleLink={toggleBorderRadiusLink}
+														unit={borderRadiusUnit}
+														units={['px', 'em', 'rem', '%']}
+														onUnit={(value) => setAttributes({ borderRadiusUnit: value })}
+														min={0}
+														max={borderRadiusIsRelative ? 24 : 500}
+														step={borderRadiusIsRelative ? 0.1 : 1}
+													/>
+												) : (
+													<ResponsiveMeasurementControls
+														label={__('Border Radius', 'kadence-blocks')}
+														value={borderRadius}
+														tabletValue={tabletBorderRadius}
+														mobileValue={mobileBorderRadius}
+														onChange={(value) => setAttributes({ borderRadius: value })}
+														onChangeTablet={(value) =>
+															setAttributes({ tabletBorderRadius: value })
+														}
+														onChangeMobile={(value) =>
+															setAttributes({ mobileBorderRadius: value })
+														}
+														unit={borderRadiusUnit}
+														units={['px', 'em', 'rem', '%']}
+														onUnit={(value) => setAttributes({ borderRadiusUnit: value })}
+														max={borderRadiusIsRelative ? 24 : 500}
+														step={borderRadiusIsRelative ? 0.1 : 1}
+														min={0}
+														isBorderRadius={true}
+														allowEmpty={true}
+													/>
+												)}
 												<BoxShadowControl
 													label={__('Box Shadow', 'kadence-blocks')}
 													enable={undefined !== displayShadow ? displayShadow : false}
@@ -3657,18 +3947,27 @@ function SectionEdit(props) {
 					borderRight: previewBorderRightStyle ? previewBorderRightStyle : undefined,
 					borderBottom: previewBorderBottomStyle ? previewBorderBottomStyle : undefined,
 					borderLeft: previewBorderLeftStyle ? previewBorderLeftStyle : undefined,
-					borderTopLeftRadius: previewRadiusTop
-						? previewRadiusTop + (borderRadiusUnit ? borderRadiusUnit : 'px')
-						: undefined,
-					borderTopRightRadius: previewRadiusRight
-						? previewRadiusRight + (borderRadiusUnit ? borderRadiusUnit : 'px')
-						: undefined,
-					borderBottomRightRadius: previewRadiusBottom
-						? previewRadiusBottom + (borderRadiusUnit ? borderRadiusUnit : 'px')
-						: undefined,
-					borderBottomLeftRadius: previewRadiusLeft
-						? previewRadiusLeft + (borderRadiusUnit ? borderRadiusUnit : 'px')
-						: undefined,
+					// Tested against '' rather than truthiness, the way the Advanced Image does it: a corner
+					// set to 0 is a real value, and both `0` and `'0'` are falsy. Skipping the declaration
+					// for them left the block-default rule -- which carries the selected preset's radius --
+					// as the only `border-radius` on the element, so a block squared off at 0 still drew
+					// the preset's corners.
+					borderTopLeftRadius:
+						'' !== previewRadiusTop
+							? tokenDimension(previewRadiusTop, borderRadiusUnit ? borderRadiusUnit : 'px')
+							: undefined,
+					borderTopRightRadius:
+						'' !== previewRadiusRight
+							? tokenDimension(previewRadiusRight, borderRadiusUnit ? borderRadiusUnit : 'px')
+							: undefined,
+					borderBottomRightRadius:
+						'' !== previewRadiusBottom
+							? tokenDimension(previewRadiusBottom, borderRadiusUnit ? borderRadiusUnit : 'px')
+							: undefined,
+					borderBottomLeftRadius:
+						'' !== previewRadiusLeft
+							? tokenDimension(previewRadiusLeft, borderRadiusUnit ? borderRadiusUnit : 'px')
+							: undefined,
 					boxShadow:
 						undefined !== displayShadow &&
 						displayShadow &&

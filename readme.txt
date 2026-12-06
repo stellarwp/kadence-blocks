@@ -3,8 +3,8 @@ Contributors: britner, oakesjosh, woodardmc, ghernkadence
 Tags: gutenberg, blocks, page builder, editor, gutenberg blocks
 Donate link: https://www.kadencewp.com/about-us/
 Requires at least: 6.6
-Tested up to: 7.0
-Stable tag: 3.7.9
+Tested up to: 7.1
+Stable tag: 3.9.2.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -168,6 +168,100 @@ Please report security bugs found in the source code of the Kadence Blocks plugi
 Please report security bugs found in the Kadence Blocks plugin's source code through the Patchstack Vulnerability Disclosure Program https://patchstack.com/database/vdp/kadence-blocks. The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
 == Changelog ==
+
+= 3.9.2.1 =
+Release Date: 3rd December 2026
+* Security: Hardened lazy loading in the Performance Optimizer. Props to dzaku for reporting.
+
+= 3.9.2 =
+Release Date: 24th November 2026
+* Add: Added a setting on the Kadence Blocks Settings page to opt in to or withdraw usage data sharing consent at any time.
+* Add: Added support for Nexcess Plugin Stack licenses.
+* Fix: Restored fonts added with Kadence Custom Fonts to the Font Family fields of the Text (Adv) block and the Style Library, which 3.8.0 had dropped.
+* Fix: Fixed block background colors from external color frameworks such as Automatic CSS and Core Framework being overridden by the Style Library defaults.
+* Fix: Fixed the Kadence Blocks style library colors being added to the editor color palette of themes other than Kadence, and the Row Layout color pickers not listing the active theme's colors.
+* Fix: Fixed the Buttons (Adv) border controls not matching the button when a preset such as Outline is selected. The width field was empty and not clickable, and the style and color read as none, so changing the width hid the border.
+* Fix: Fixed the Style Library failing with "unsupported reference to a user primitive" when adding custom colors or editing tokens after a block preset used a custom color. Updated deleting and renaming a custom color to also update the presets that use it.
+* Fix: Fixed typography changes on the Navigation (Adv), Site Identity and Table (Adv) blocks, such as the font size and weight, not showing in the editor preview.
+* Fix: Fixed theme Global Color 5 missing from the Style Library and block color pickers, which also shifted Global Color 6 into its place.
+* Fix: Fixed Kadence Blocks 3.8 resetting padding, backgrounds, borders and radius on Advanced Text, Image, Row, Column and Icon blocks, which overrode theme styles and utility classes such as padding-bottom-2xl.
+* Security: Strengthened the handling of content in several blocks. Props to AndrewN for reporting.
+* Tweak: Changed the font size, padding and border radius unit controls to disable the unit on tablet and mobile, with a note that the unit applies to all devices and is changed on desktop, so changing it on one device no longer looks like a per device choice.
+
+= 3.9.1.2 =
+Release Date: 19th November 2026
+* Security: Hardened carousel setup across multiple blocks. Props to Santh for reporting.
+* Security: Improved handling of icon settings in the Icon List block.
+
+= 3.9.1.1 =
+Release Date: 16th November 2026
+* Security: Improved handling of default field values in Advanced Form.
+* Security: Improved handling of imported content in the Design Library.
+
+= 3.9.1 =
+Release Date: 11th November 2026
+* Fix: Fixed a fatal error on pages using synced patterns that include each other.
+* Fix: Fixed theme palette colors 10 through 15 missing from the Style Library. They now show in a new Extended group, including on sites with a saved palette.
+* Fix: Restored the auto spacing under a transparent Header (Adv) on WordPress 7.1 when a page turned the transparent header on in its own settings.
+* Fix: Fixed a fatal error on the WPML Theme and plugins localization screen caused by untranslated license strings.
+
+= 3.9.0 =
+Release Date: 5th November 2026
+* Add: Added site-wide block styles for the Kadence theme's Full Site Editing mode, so Kadence blocks can be styled once in Appearance > Editor > Styles and every block on the site follows them.
+* Tweak: Matched block color controls and content widths to Global Styles when the Kadence theme is in Full Site Editing mode, keeping custom color swatches visible with Use only Custom Colors on.
+* Tweak: Explained on the Style Library screen that site colors are set in Global Styles when the Kadence theme is in Full Site Editing mode.
+
+= 3.8.1.1 =
+Release Date: 2nd November 2026
+* Update: Updated bundled Symfony HTTP libraries to their latest patch releases.
+
+= 3.8.1 =
+Release Date: 28th October 2026
+* Security: Improved handling of animation sources in the Lottie block.
+
+= 3.8.0.2 =
+Release Date: 22nd October 2026
+* Fix: Database queries no longer load WordPress admin files on every request, which could cause a fatal error on multisite.
+* Fix: Design tokens no longer query the database on every lookup; each token library is read once per request, including when none is saved.
+* Security: Improved handling of user-provided content in front-end scripts.
+
+= 3.8.0.1 =
+Release Date: 19th October 2026
+* Fix: Fix Design Tokens overriding palette reads for a non-active palette set, which stopped Kadence Pro dark mode from applying its dark palette.
+* Security: Improved output handling in block front-end scripts.
+
+= 3.8.0 =
+Release Date: 13th October 2026
+* Add: Added the Style Library, a design system for setting colors, typography, spacing, borders, shadows and block presets once and applying them across Kadence blocks.
+* Tweak: Improved the unified licensing page experience.
+* Tweak: Added a dismissible announcement banner to plugin admin pages.
+* Security: Improved SVG sanitization and reject vector imports that can't be safely cleaned.
+
+= 3.7.12.1 =
+Release Date: 6th October 2026
+* Security: Improved output escaping for block attributes.
+* Security: Improved output handling in multiple blocks.
+
+= 3.7.12 =
+Release Date: 30th September 2026
+* Update: Updated Harbor to 1.6.1 for catalog changelog support in update details.
+* Security: Improved file upload handling in Advanced Form.
+
+= 3.7.11.1 =
+Release Date: 21st September 2026
+* Security: Improved output escaping for block attributes.
+
+= 3.7.11 =
+Release Date: 16th September 2026
+* Security: Strengthened input sanitization and output escaping in Kadence Blocks forms.
+
+= 3.7.10 =
+Release Date: 2nd September 2026
+* Fix: Resolved an issue where submenus opened on hover in the Navigation block could not be dismissed with the Escape key.
+
+= 3.7.9.1 =
+Release Date: 12th August 2026
+* Security: Enhanced security on image processing REST API module.
 
 = 3.7.9 =
 Release Date: 5th August 2026

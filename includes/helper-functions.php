@@ -19,6 +19,51 @@ use function KadenceWP\KadenceBlocks\StellarWP\Uplink\is_authorized;
 use function KadenceWP\KadenceBlocks\StellarWP\Uplink\validate_license;
 
 /**
+ * Whether the Kadence theme runs in its Full Site Editing mode.
+ *
+ * The mode can change within a request when its setting is saved, so the
+ * result is never cached.
+ *
+ * @since 3.9.0
+ *
+ * @return bool
+ */
+function kadence_blocks_is_fse_mode(): bool {
+	$is_fse_mode = function_exists( 'Kadence\is_fse_mode' ) && Kadence\is_fse_mode();
+
+	/**
+	 * Filters whether the Kadence theme runs in its Full Site Editing mode.
+	 *
+	 * @since 3.9.0
+	 *
+	 * @param bool $is_fse_mode Whether the mode is on.
+	 */
+	return (bool) apply_filters( 'kadence_blocks_is_fse_mode', $is_fse_mode );
+}
+
+/**
+ * Whether the Kadence theme is the active theme.
+ *
+ * @since 3.9.2
+ *
+ * @return bool
+ */
+function kadence_blocks_is_kadence_theme(): bool {
+	$is_kadence_theme = class_exists( 'Kadence\Theme' );
+
+	/**
+	 * Filters whether the Kadence theme is the active theme.
+	 *
+	 * @since 3.9.2
+	 *
+	 * @param bool $is_kadence_theme Whether the Kadence theme is active.
+	 *
+	 * @return bool Whether the Kadence theme is active.
+	 */
+	return wp_validate_boolean( apply_filters( 'kadence_blocks_is_kadence_theme', $is_kadence_theme ) );
+}
+
+/**
  * Check if we are in AMP Mode.
  */
 function kadence_blocks_is_not_amp() {
@@ -230,8 +275,7 @@ function kadence_blocks_get_authorized_license_key(): string {
 
 	if (
 		function_exists( 'lw_harbor_get_unified_license_key' )
-		&& function_exists( 'lw_harbor_is_product_license_active' )
-		&& lw_harbor_is_product_license_active( 'kadence' )
+		&& kadence_blocks_is_harbor_license_active()
 	) {
 		$unified_key = lw_harbor_get_unified_license_key();
 		if ( ! empty( $unified_key ) ) {
@@ -379,7 +423,25 @@ function kadence_blocks_is_license_authorized(): bool {
 		return true;
 	}
 
-	return lw_harbor_is_product_license_active( 'kadence' );
+	return kadence_blocks_is_harbor_license_active();
+}
+
+/**
+ * Whether a Nexcess license covers Kadence, from Harbor's stored state only.
+ *
+ * A Nexcess Plugin Stack license holds only the stack product, not Kadence, and
+ * always includes Kadence's paid plugins, so it counts too.
+ *
+ * @since 3.9.2
+ *
+ * @return bool
+ */
+function kadence_blocks_is_harbor_license_active(): bool {
+	if ( ! function_exists( 'lw_harbor_is_product_license_active' ) ) {
+		return false;
+	}
+
+	return lw_harbor_is_product_license_active( 'kadence' ) || lw_harbor_is_product_license_active( 'nexcess-plugin-stack' );
 }
 
 /**

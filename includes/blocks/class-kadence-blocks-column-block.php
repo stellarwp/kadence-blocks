@@ -5,17 +5,22 @@
  * @package Kadence Blocks
  */
 
+// cspell:ignore aligncenter .
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+use KadenceWP\KadenceBlocks\Site_Styles\Contracts\Legacy_Group_Attributes;
+use KadenceWP\KadenceBlocks\Site_Styles\Contracts\Supports_Site_Styles;
 
 /**
  * Class to Build the Column Block.
  *
  * @category class
  */
-class Kadence_Blocks_Column_Block extends Kadence_Blocks_Abstract_Block {
+class Kadence_Blocks_Column_Block extends Kadence_Blocks_Abstract_Block implements Supports_Site_Styles, Legacy_Group_Attributes {
 	/**
 	 * Instance of this class
 	 *
@@ -43,10 +48,10 @@ class Kadence_Blocks_Column_Block extends Kadence_Blocks_Abstract_Block {
 	/**
 	 * Builds CSS for block.
 	 *
-	 * @param array $attributes the blocks attributes.
-	 * @param string $css the css class for blocks.
-	 * @param string $unique_id the blocks attr ID.
-	 * @param string $unique_style_id the blocks alternate ID for queries.
+	 * @param array              $attributes      the blocks attributes.
+	 * @param Kadence_Blocks_CSS $css             the css object for blocks.
+	 * @param string             $unique_id       the blocks attr ID.
+	 * @param string             $unique_style_id the blocks alternate ID for queries.
 	 */
 	public function build_css( $attributes, $css, $unique_id, $unique_style_id ) {
 		$css->set_style_id( 'kb-' . $this->block_name . $unique_style_id );
@@ -123,7 +128,8 @@ class Kadence_Blocks_Column_Block extends Kadence_Blocks_Abstract_Block {
 			$css->add_property( 'max-width', $attributes['maxWidth'][0] . $max_width_unit );
 			$css->add_property( 'margin-left', 'auto' );
 			$css->add_property( 'margin-right', 'auto' );
-			//Section inside Section compatablity.
+			// phpcs:ignore Squiz.PHP.CommentedOutCode.Found -- The commented-out selector below is kept as a reference.
+			// Section inside Section compatibility.
 			// $css->set_selector( '.wp-block-kadence-column>.kt-inside-inner-col>.kadence-column' . $unique_id );
 			// $css->add_property( 'flex', '1 ' . $attributes['maxWidth'][0] . ( isset( $attributes['maxWidthUnit'] ) ? $attributes['maxWidthUnit'] : 'px' ) );
 			$css->set_selector( '.wp-block-kadence-column.kb-section-dir-horizontal:not(.kb-section-md-dir-vertical)>.kt-inside-inner-col>.kadence-column' . $unique_id );
@@ -229,7 +235,20 @@ class Kadence_Blocks_Column_Block extends Kadence_Blocks_Abstract_Block {
 		$css->set_media_state( 'desktop' );
 		if ( isset( $attributes['displayShadow'] ) && true == $attributes['displayShadow'] ) {
 			if ( isset( $attributes['shadow'] ) && is_array( $attributes['shadow'] ) && isset( $attributes['shadow'][0] ) && is_array( $attributes['shadow'][0] ) ) {
-				$css->add_property( 'box-shadow', ( isset( $attributes['shadow'][0]['inset'] ) && true === $attributes['shadow'][0]['inset'] ? 'inset ' : '' ) . ( isset( $attributes['shadow'][0]['hOffset'] ) && is_numeric( $attributes['shadow'][0]['hOffset'] ) ? $attributes['shadow'][0]['hOffset'] : '0' ) . 'px ' . ( isset( $attributes['shadow'][0]['vOffset'] ) && is_numeric( $attributes['shadow'][0]['vOffset'] ) ? $attributes['shadow'][0]['vOffset'] : '0' ) . 'px ' . ( isset( $attributes['shadow'][0]['blur'] ) && is_numeric( $attributes['shadow'][0]['blur'] ) ? $attributes['shadow'][0]['blur'] : '14' ) . 'px ' . ( isset( $attributes['shadow'][0]['spread'] ) && is_numeric( $attributes['shadow'][0]['spread'] ) ? $attributes['shadow'][0]['spread'] : '0' ) . 'px ' . $css->render_color( ( isset( $attributes['shadow'][0]['color'] ) && ! empty( $attributes['shadow'][0]['color'] ) ? $attributes['shadow'][0]['color'] : '#000000' ), ( isset( $attributes['shadow'][0]['opacity'] ) && is_numeric( $attributes['shadow'][0]['opacity'] ) ? $attributes['shadow'][0]['opacity'] : 0.2 ) ) );
+				$css->add_property(
+					'box-shadow',
+					$css->render_shadow(
+						$attributes['shadow'][0],
+						[
+							'hOffset' => '0',
+							'vOffset' => '0',
+							'blur'    => '14',
+							'spread'  => '0',
+							'color'   => '#000000',
+							'opacity' => 0.2,
+						]
+					)
+				);
 			} else {
 				$css->add_property( 'box-shadow', 'rgba(0, 0, 0, 0.2) 0px 0px 14px 0px' );
 			}
@@ -261,7 +280,20 @@ class Kadence_Blocks_Column_Block extends Kadence_Blocks_Abstract_Block {
 		if ( isset( $attributes['displayHoverShadow'] ) && true == $attributes['displayHoverShadow'] ) {
 			$css->set_selector( '.kadence-column' . $unique_id . ':hover > .kt-inside-inner-col' );
 			if ( isset( $attributes['shadowHover'] ) && is_array( $attributes['shadowHover'] ) && isset( $attributes['shadowHover'][0] ) && is_array( $attributes['shadowHover'][0] ) ) {
-				$css->add_property( 'box-shadow', ( isset( $attributes['shadowHover'][0]['inset'] ) && true === $attributes['shadowHover'][0]['inset'] ? 'inset ' : '' ) . ( isset( $attributes['shadowHover'][0]['hOffset'] ) && is_numeric( $attributes['shadowHover'][0]['hOffset'] ) ? $attributes['shadowHover'][0]['hOffset'] : '0' ) . 'px ' . ( isset( $attributes['shadowHover'][0]['vOffset'] ) && is_numeric( $attributes['shadowHover'][0]['vOffset'] ) ? $attributes['shadowHover'][0]['vOffset'] : '0' ) . 'px ' . ( isset( $attributes['shadowHover'][0]['blur'] ) && is_numeric( $attributes['shadowHover'][0]['blur'] ) ? $attributes['shadowHover'][0]['blur'] : '14' ) . 'px ' . ( isset( $attributes['shadowHover'][0]['spread'] ) && is_numeric( $attributes['shadowHover'][0]['spread'] ) ? $attributes['shadowHover'][0]['spread'] : '0' ) . 'px ' . $css->render_color( ( isset( $attributes['shadowHover'][0]['color'] ) && ! empty( $attributes['shadowHover'][0]['color'] ) ? $attributes['shadowHover'][0]['color'] : '#000000' ), ( isset( $attributes['shadowHover'][0]['opacity'] ) && is_numeric( $attributes['shadowHover'][0]['opacity'] ) ? $attributes['shadowHover'][0]['opacity'] : 0.2 ) ) );
+				$css->add_property(
+					'box-shadow',
+					$css->render_shadow(
+						$attributes['shadowHover'][0],
+						[
+							'hOffset' => '0',
+							'vOffset' => '0',
+							'blur'    => '14',
+							'spread'  => '0',
+							'color'   => '#000000',
+							'opacity' => 0.2,
+						]
+					)
+				);
 			} else {
 				$css->add_property( 'box-shadow', 'rgba(0, 0, 0, 0.2) 0px 0px 14px 0px' );
 			}
@@ -907,7 +939,7 @@ class Kadence_Blocks_Column_Block extends Kadence_Blocks_Abstract_Block {
 			}
 			$css->set_media_state( 'desktop' );
 		} else {
-			// New margin intentially targets outer container, improvement and don't have to worry about issues with row layout.
+			// New margin intentionally targets outer container, improvement and don't have to worry about issues with row layout.
 			$css->set_selector( '.kadence-column' . $unique_id . ', .kt-inside-inner-col > .kadence-column' . $unique_id . ':not(.specificity)' );
 			$css->render_measure_output(
 				$attributes,
@@ -929,6 +961,81 @@ class Kadence_Blocks_Column_Block extends Kadence_Blocks_Abstract_Block {
 
 		// Do not remove: The Optimizer uses this.
 		return apply_filters( 'kadence_blocks_column_html', $html, $attributes, $unique_id, $block_instance );
+	}
+
+	/**
+	 * The editor paints every Section value itself, inline or in its own style
+	 * tag, so every site value goes through the overlay.
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_overlay_attributes(): array {
+		return array_merge( array_merge( ...$this->site_styles_attribute_groups() ), [ 'backgroundHover', 'textColor', 'linkColor', 'linkHoverColor', 'textColorHover', 'linkColorHover', 'linkHoverColorHover' ] );
+	}
+
+	/**
+	 * @inheritDoc
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_attributes_map(): array {
+		return [];
+	}
+
+	/**
+	 * @inheritDoc
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_supports(): array {
+		return [];
+	}
+
+	/**
+	 * @inheritDoc
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_selectors(): array {
+		return [];
+	}
+
+	/**
+	 * Each spacing, height, radius and shadow takes its unit, its tablet and
+	 * mobile values, or its toggle with it, and the background takes its
+	 * opacity. The hover border, radius and shadow group the same way.
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_attribute_groups(): array {
+		return [
+			[ 'padding', 'tabletPadding', 'mobilePadding', 'paddingType' ],
+			[ 'height', 'heightUnit' ],
+			[ 'background', 'backgroundOpacity' ],
+			[ 'borderStyle', 'tabletBorderStyle', 'mobileBorderStyle' ],
+			[ 'borderRadius', 'tabletBorderRadius', 'mobileBorderRadius', 'borderRadiusUnit' ],
+			[ 'displayShadow', 'shadow' ],
+			[ 'borderHoverStyle', 'tabletBorderHoverStyle', 'mobileBorderHoverStyle' ],
+			[ 'borderHoverRadius', 'tabletBorderHoverRadius', 'mobileBorderHoverRadius', 'borderHoverRadiusUnit' ],
+			[ 'displayHoverShadow', 'shadowHover' ],
+		];
+	}
+
+	/**
+	 * Sections saved before the padding and border arrays carry separate side
+	 * numbers and the old border colors and widths, which build_css() renders
+	 * instead of the padding, border and hover border. The old border width
+	 * keeps the hover border too, so a Section showing its own or no border
+	 * doesn't gain the site border only on hover.
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_legacy_group_attributes(): array {
+		return [
+			'padding'          => [ 'topPadding', 'rightPadding', 'bottomPadding', 'leftPadding', 'topPaddingT', 'rightPaddingT', 'bottomPaddingT', 'leftPaddingT', 'topPaddingM', 'rightPaddingM', 'bottomPaddingM', 'leftPaddingM' ],
+			'borderStyle'      => [ 'border', 'borderWidth', 'tabletBorderWidth', 'mobileBorderWidth' ],
+			'borderHoverStyle' => [ 'borderHover', 'borderHoverWidth', 'tabletBorderHoverWidth', 'mobileBorderHoverWidth', 'borderWidth' ],
+		];
 	}
 
 	/**

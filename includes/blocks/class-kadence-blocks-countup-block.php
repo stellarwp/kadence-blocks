@@ -10,12 +10,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use KadenceWP\KadenceBlocks\Site_Styles\Contracts\Groups_Site_Styles;
+use KadenceWP\KadenceBlocks\Site_Styles\Contracts\Supports_Site_Styles;
+
 /**
  * Class to Build the Countup Block.
  *
  * @category class
  */
-class Kadence_Blocks_Countup_Block extends Kadence_Blocks_Abstract_Block {
+class Kadence_Blocks_Countup_Block extends Kadence_Blocks_Abstract_Block implements Supports_Site_Styles, Groups_Site_Styles {
 
 	/**
 	 * Instance of this class
@@ -44,6 +47,13 @@ class Kadence_Blocks_Countup_Block extends Kadence_Blocks_Abstract_Block {
 	 * @var string
 	 */
 	protected $has_style = false;
+
+	/**
+	 * Allowed HTML tags for the title.
+	 *
+	 * @var string[]
+	 */
+	protected $allowed_html_tags = [ 'heading', 'p', 'span', 'div' ];
 
 	/**
 	 * Instance Control
@@ -217,6 +227,15 @@ class Kadence_Blocks_Countup_Block extends Kadence_Blocks_Abstract_Block {
 	}
 	/**
 	 * Builds HTML for block.
+	 *
+	 * @since 3.7.12.1 Only allows the title tags available in the editor.
+	 *
+	 * @param array    $attributes     The block attributes.
+	 * @param string   $unique_id      The block's unique ID.
+	 * @param string   $content        The block's content.
+	 * @param WP_Block $block_instance The instance of the WP_Block class that represents the block being rendered.
+	 *
+	 * @return string Returns the block output.
 	 */
 	public function build_html( $attributes, $unique_id, $content, $block_instance ) {
 		if ( apply_filters( 'kadence-blocks-countup-static', false, $attributes, $block_instance ) ) {
@@ -254,14 +273,77 @@ class Kadence_Blocks_Countup_Block extends Kadence_Blocks_Abstract_Block {
 			$countup_content    = '<div class="kb-count-up-process kb-count-up-number">' . esc_html( $prefix . $ending_number . $suffix ) . '</div>';
 			$countup_title      = '';
 			if ( ! empty( $attributes['title'] ) && isset( $attributes['displayTitle'] ) && $attributes['displayTitle'] ) {
-				$title_tag     = ( ! empty( $attributes['titleFont'][0]['htmlTag'] ) && 'heading' !== $attributes['titleFont'][0]['htmlTag'] ? $attributes['titleFont'][0]['htmlTag'] : 'h' . $attributes['titleFont'][0]['level'] );
+				$title_font = isset( $attributes['titleFont'][0] ) && is_array( $attributes['titleFont'][0] ) ? $attributes['titleFont'][0] : [];
+				if ( empty( $title_font['htmlTag'] ) ) {
+					$title_font['htmlTag'] = 'heading';
+				}
+				$title_tag     = $this->get_html_tag( $title_font, 'htmlTag', 'div', $this->allowed_html_tags, 'level' );
 				$countup_title = '<' . esc_attr( $title_tag ) . ' class="kb-count-up-title">' . esc_html( $attributes['title'] ) . '</' . esc_attr( $title_tag ) . '>';
 			}
 			$content = sprintf( '<div %1$s>%2$s%3$s</div>', $countup_attributes, $countup_content, $countup_title );
 		}
 		return $content;
 	}
-	
+
+	/**
+	 * The editor paints every Count Up value itself, inline, and the instance
+	 * rule outranks core's, so every site value goes through the overlay.
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_overlay_attributes(): array {
+		return array_merge( array_merge( ...$this->site_styles_attribute_groups() ), [ 'titleColor', 'numberColor' ] );
+	}
+
+	/**
+	 * @inheritDoc
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_attributes_map(): array {
+		return [];
+	}
+
+	/**
+	 * @inheritDoc
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_supports(): array {
+		return [];
+	}
+
+	/**
+	 * @inheritDoc
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_selectors(): array {
+		return [];
+	}
+
+	/**
+	 * Each font keeps its size with its unit, each alignment and min height its
+	 * devices, and each padding and margin its devices and unit, for the title
+	 * and the number.
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_attribute_groups(): array {
+		return [
+			[ 'titleFont' ],
+			[ 'titleAlign' ],
+			[ 'titleMinHeight' ],
+			[ 'titlePadding', 'titleTabletPadding', 'titleMobilePadding', 'titlePaddingType' ],
+			[ 'titleMargin', 'titleTabletMargin', 'titleMobileMargin', 'titleMarginType' ],
+			[ 'numberFont' ],
+			[ 'numberAlign' ],
+			[ 'numberMinHeight' ],
+			[ 'numberPadding', 'numberTabletPadding', 'numberMobilePadding', 'numberPaddingType' ],
+			[ 'numberMargin', 'numberTabletMargin', 'numberMobileMargin', 'numberMarginType' ],
+		];
+	}
+
 	/**
 	 * Registers scripts and styles.
 	 */

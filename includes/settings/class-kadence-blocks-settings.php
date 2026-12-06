@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use function KadenceWP\KadenceBlocks\StellarWP\Uplink\get_disconnect_url;
 use function KadenceWP\KadenceBlocks\StellarWP\Uplink\get_license_domain;
 use function KadenceWP\KadenceBlocks\StellarWP\Uplink\build_auth_url;
+use KadenceWP\KadenceBlocks\Design_Tokens\Projection\Kadence_Palette_Slot;
 use KadenceWP\KadenceBlocks\Home\Home_Content_View_Model;
 
 /**
@@ -204,7 +205,7 @@ class Kadence_Blocks_Settings {
 			'plugin_logo_alt'    => 'KadenceWP Logo',
 			'plugin_name'        => 'Kadence Blocks',
 			'plugin_slug'        => 'kadence-blocks',
-			'permissions_url'    => 'https://www.kadencewp.com/in-app-telemetry/',
+			'permissions_url'    => 'https://www.liquidweb.com/policies/kadence-in-app-telemetry/',
 			'tos_url'            => 'https://www.kadencewp.com/terms-and-conditions/',
 			'privacy_url'        => 'https://www.kadencewp.com/privacy-policy/',
 			'heading'            => __( 'Help us make Kadence Blocks even better.', 'kadence-blocks' ),
@@ -324,8 +325,12 @@ class Kadence_Blocks_Settings {
 	 * Load Gutenberg Palette in editor.
 	 *
 	 * @param array $settings The settings.
+	 * @since 3.9.0 Adds nothing in the Kadence theme's Full Site Editing mode, where Global Styles owns the palette.
 	 */
 	public function load_color_palette_editor_settings( $settings ) {
+		if ( kadence_blocks_is_fse_mode() ) {
+			return $settings;
+		}
 
 		$palette = json_decode( get_option( 'kadence_blocks_colors' ), true );
 		if ( isset( $palette['palette'] ) && is_array( $palette['palette'] ) ) {
@@ -337,6 +342,7 @@ class Kadence_Blocks_Settings {
 					'slug'  => $item['slug'],
 				];
 			}
+			$san_palette = $this->without_token_slots( $san_palette );
 			if ( isset( $san_palette[0] ) ) {
 				if ( ( isset( $palette['override'] ) && true !== $palette['override'] ) || ! isset( $palette['override'] ) ) {
 					$theme_palette = get_theme_support( 'editor-color-palette' );
@@ -423,8 +429,12 @@ class Kadence_Blocks_Settings {
 	 *
 	 * @param WP_Theme_JSON_Data $theme_json The theme.json data object.
 	 * @return WP_Theme_JSON_Data Modified theme.json data.
+	 * @since 3.9.0 Adds nothing in the Kadence theme's Full Site Editing mode, where Global Styles owns the palette.
 	 */
 	public function load_color_palette_theme_json( $theme_json ) {
+		if ( kadence_blocks_is_fse_mode() ) {
+			return $theme_json;
+		}
 		$palette = json_decode( get_option( 'kadence_blocks_colors' ), true );
 		if ( isset( $palette['palette'] ) && is_array( $palette['palette'] ) && ! empty( $palette['palette'] ) ) {
 			$san_palette = [];
@@ -435,6 +445,7 @@ class Kadence_Blocks_Settings {
 					'slug'  => $item['slug'],
 				];
 			}
+			$san_palette = $this->without_token_slots( $san_palette );
 			if ( ! empty( $san_palette ) ) {
 				$data = $theme_json->get_data();
 				$override = isset( $palette['override'] ) && true === $palette['override'];
@@ -492,6 +503,8 @@ class Kadence_Blocks_Settings {
 	}
 	/**
 	 * Load Gutenberg Palette
+	 *
+	 * @since 3.9.0 Skips the theme palette support in the Kadence theme's Full Site Editing mode, where Global Styles owns the palette; the color class CSS stays for colors already applied to content.
 	 */
 	public function load_color_palette() {
 		$palette = json_decode( get_option( 'kadence_blocks_colors' ) );
@@ -504,11 +517,14 @@ class Kadence_Blocks_Settings {
 					'slug'  => $item->slug,
 				];
 			}
+			// The color class CSS covers every stored entry, so it is registered from the stored palette, not the filtered one.
+			$has_stored_palette = isset( $san_palette[0] );
+			$san_palette        = $this->without_token_slots( $san_palette );
 			if ( isset( $san_palette[0] ) ) {
 				if ( ( isset( $palette->override ) && true !== $palette->override ) || ! isset( $palette->override ) ) {
 					$theme_palette = get_theme_support( 'editor-color-palette' );
 					if ( is_array( $theme_palette ) ) {
-						$newpalette = array_merge( reset( $theme_palette ), $san_palette );
+						$new_palette = array_merge( reset( $theme_palette ), $san_palette );
 					} else {
 						$default_palette = [
 							[
@@ -567,24 +583,38 @@ class Kadence_Blocks_Settings {
 								'color' => '#313131',
 							],
 						];
-						$newpalette      = array_merge( $default_palette, $san_palette );
+						$new_palette     = array_merge( $default_palette, $san_palette );
 					}
 				} else {
-					$newpalette = $san_palette;
+					$new_palette = $san_palette;
 				}
-				add_theme_support( 'editor-color-palette', $newpalette );
+				if ( ! kadence_blocks_is_fse_mode() ) {
+					add_theme_support( 'editor-color-palette', $new_palette );
+				}
+			}
+			if ( $has_stored_palette ) {
 				add_action( 'wp_head', [ $this, 'print_color_palette_css' ], 8 );
 				add_filter( 'block_editor_settings_all', [ $this, 'add_color_palette_css_to_block_editor' ], 999 );
 			}
 		}
 	}
 
+	/**
+	 * Prints the stored palette's color classes on the frontend.
+	 */
 	public function print_color_palette_css() {
 		if ( $css = $this->get_color_palette_css() ) {
 			printf( '<style id="kadence_blocks_palette_css">%s</style>', $css ); // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
 		}
 	}
 
+	/**
+	 * Adds the stored palette's color classes to the block editor styles.
+	 *
+	 * @param array{styles?: array<int, array<string, string>>} $settings The block editor settings.
+	 *
+	 * @return array{styles?: array<int, array<string, string>>}
+	 */
 	public function add_color_palette_css_to_block_editor(array $settings) {
 		if ( $css = $this->get_color_palette_css() ) {
 			$settings['styles'][] =[
@@ -1418,6 +1448,14 @@ class Kadence_Blocks_Settings {
 							</div>
 							<div class="kt-dashboard-spacer"></div>
 						<?php } ?>
+						<?php
+						/**
+						 * Fires after the admin bar section on the Kadence Blocks settings page.
+						 *
+						 * @since 3.9.2
+						 */
+						do_action( 'kadence_blocks_settings_after_admin_bar' );
+						?>
 					</div>
 					<div class="side-panel">
 						<?php do_action( 'kadence_blocks_dash_side_panel' ); ?>
@@ -1733,6 +1771,34 @@ class Kadence_Blocks_Settings {
 		$settings_link = '<a href="' . esc_url( $this->settings_link() ) . '">' . __( 'Settings', 'kadence-blocks' ) . '</a>';
 		array_push( $links, $settings_link );
 		return $links;
+	}
+
+	/**
+	 * Drop the Design Tokens palette slots from a palette bound for the core editor palette.
+	 *
+	 * The Design Tokens projector stores palette1 to palette15 in kadence_blocks_colors on every site. Off the
+	 * Kadence theme they belong to the Style Library only, so they are not added to a theme's own palette.
+	 * Entries a user defined themselves keep their slug and stay.
+	 *
+	 * @since 3.9.2
+	 *
+	 * @param array<int, array{color: string, name: string, slug: string}> $palette The sanitized palette entries.
+	 *
+	 * @return array<int, array{color: string, name: string, slug: string}> The entries to add to the core palette.
+	 */
+	private function without_token_slots( array $palette ): array {
+		if ( kadence_blocks_is_kadence_theme() ) {
+			return $palette;
+		}
+
+		return array_values(
+			array_filter(
+				$palette,
+				static function ( array $entry ): bool {
+					return ! is_string( $entry['slug'] ) || ! Kadence_Palette_Slot::is_slot( $entry['slug'] );
+				}
+			)
+		);
 	}
 }
 Kadence_Blocks_Settings::get_instance();

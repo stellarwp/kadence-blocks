@@ -5,17 +5,22 @@
  * @package Kadence Blocks
  */
 
+// cspell:ignore alignnone arrowstyle blackonlight colorsecond colum crvi crvl crvli crvr crvri ctdi disablekb dotstyle generatepress littri littrii locsecond modestbranding mtns outlineblack outlinewhite overbg sltl sltli sltr sltri threelevels threelevelsi wavei wavesi .
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+use KadenceWP\KadenceBlocks\Site_Styles\Contracts\Legacy_Group_Attributes;
+use KadenceWP\KadenceBlocks\Site_Styles\Contracts\Supports_Site_Styles;
 
 /**
  * Class to Build the RowLayout Block.
  *
  * @category class
  */
-class Kadence_Blocks_Rowlayout_Block extends Kadence_Blocks_Abstract_Block {
+class Kadence_Blocks_Rowlayout_Block extends Kadence_Blocks_Abstract_Block implements Supports_Site_Styles, Legacy_Group_Attributes {
 	/**
 	 * Instance of this class
 	 *
@@ -86,7 +91,7 @@ class Kadence_Blocks_Rowlayout_Block extends Kadence_Blocks_Abstract_Block {
 	}
 
 	/**
-	 * Return a grid tempate coulmns string for custom column widths.
+	 * Return a grid template columns string for custom column widths.
 	 *
 	 * @param object $css the css object.
 	 * @param int    $columns the amount of columns.
@@ -323,10 +328,12 @@ class Kadence_Blocks_Rowlayout_Block extends Kadence_Blocks_Abstract_Block {
 	/**
 	 * Builds CSS for block.
 	 *
-	 * @param array  $attributes the blocks attributes.
-	 * @param string $css the css class for blocks.
-	 * @param string $unique_id the blocks attr ID.
-	 * @param string $unique_style_id the blocks alternate ID for queries.
+	 * @param array              $attributes      the blocks attributes.
+	 * @param Kadence_Blocks_CSS $css             the css object for blocks.
+	 * @param string             $unique_id       the blocks attr ID.
+	 * @param string             $unique_style_id the blocks alternate ID for queries.
+	 *
+	 * @since 3.9.0 Starts the breakout media query at the Global Styles content size in the Kadence theme's Full Site Editing mode, when it is a plain length.
 	 */
 	public function build_css( $attributes, $css, $unique_id, $unique_style_id ) {
 		$css->set_style_id( 'kb-' . $this->block_name . $unique_style_id );
@@ -572,7 +579,7 @@ class Kadence_Blocks_Rowlayout_Block extends Kadence_Blocks_Abstract_Block {
 
 		//Tablet layout
 		if ( empty( $attributes['tabletLayout'] ) && ! empty( $css->render_row_gap_property( $attributes, array( 'columnGutter', 'tabletGutter', 'mobileGutter' ), 'tablet', 'customGutter', 'gutterType' ) ) ) {
-			//no tablet layout, but we have a tablet guttter width, so render the inherited column layout from desktop, potentially with custom widths.
+			// no tablet layout, but we have a tablet gutter width, so render the inherited column layout from desktop, potentially with custom widths.
 			$css->set_media_state( 'tablet' );
 			$css->set_selector( $inner_selector );
 
@@ -720,8 +727,13 @@ class Kadence_Blocks_Rowlayout_Block extends Kadence_Blocks_Abstract_Block {
 			}
 			$css->set_media_state( 'desktop' );
 			if ( apply_filters( 'kadence_blocks_css_output_media_queries', true ) ) {
-				if ( isset( $content_width ) && ! empty( $content_width ) ) {
-					$css->start_media_query( '(min-width:' . absint( $content_width ) . 'px)' );
+				// In the Kadence theme's Full Site Editing mode a Global Styles content size set as a plain length moves the breakpoint.
+				$breakout_min_width = kadence_blocks_is_fse_mode() ? $this->get_global_styles_content_size_length() : '';
+				if ( ! $breakout_min_width && isset( $content_width ) && ! empty( $content_width ) ) {
+					$breakout_min_width = absint( $content_width ) . 'px';
+				}
+				if ( $breakout_min_width ) {
+					$css->start_media_query( '(min-width:' . $breakout_min_width . ')' );
 					if ( ( isset( $attributes['breakoutLeft'] ) && true === $attributes['breakoutLeft'] ) ) {
 						$css->set_selector( $inner_selector . ' > .wp-block-kadence-column:nth-child(1 of *:not(style)):not(.specificity)' );
 						$css->add_property( 'margin-inline-start', 'var(--breakout-negative-margin-left)' );
@@ -793,7 +805,20 @@ class Kadence_Blocks_Rowlayout_Block extends Kadence_Blocks_Abstract_Block {
 		// Box shadow
 		if ( isset( $attributes['displayBoxShadow'] ) && true == $attributes['displayBoxShadow'] ) {
 			if ( isset( $attributes['boxShadow'] ) && is_array( $attributes['boxShadow'] ) && isset( $attributes['boxShadow'][0] ) && is_array( $attributes['boxShadow'][0] ) ) {
-				$css->add_property( 'box-shadow', ( isset( $attributes['boxShadow'][0]['inset'] ) && true === $attributes['boxShadow'][0]['inset'] ? 'inset ' : '' ) . ( isset( $attributes['boxShadow'][0]['hOffset'] ) && is_numeric( $attributes['boxShadow'][0]['hOffset'] ) ? $attributes['boxShadow'][0]['hOffset'] : '0' ) . 'px ' . ( isset( $attributes['boxShadow'][0]['vOffset'] ) && is_numeric( $attributes['boxShadow'][0]['vOffset'] ) ? $attributes['boxShadow'][0]['vOffset'] : '0' ) . 'px ' . ( isset( $attributes['boxShadow'][0]['blur'] ) && is_numeric( $attributes['boxShadow'][0]['blur'] ) ? $attributes['boxShadow'][0]['blur'] : '14' ) . 'px ' . ( isset( $attributes['boxShadow'][0]['spread'] ) && is_numeric( $attributes['boxShadow'][0]['spread'] ) ? $attributes['boxShadow'][0]['spread'] : '0' ) . 'px ' . $css->render_color( ( isset( $attributes['boxShadow'][0]['color'] ) && ! empty( $attributes['boxShadow'][0]['color'] ) ? $attributes['boxShadow'][0]['color'] : '#000000' ), ( isset( $attributes['boxShadow'][0]['opacity'] ) && is_numeric( $attributes['boxShadow'][0]['opacity'] ) ? $attributes['boxShadow'][0]['opacity'] : 0.2 ) ) );
+				$css->add_property(
+					'box-shadow',
+					$css->render_shadow(
+						$attributes['boxShadow'][0],
+						[
+							'hOffset' => '0',
+							'vOffset' => '0',
+							'blur'    => '14',
+							'spread'  => '0',
+							'color'   => '#000000',
+							'opacity' => 0.2,
+						]
+					)
+				);
 			} else {
 				$css->add_property( 'box-shadow', 'rgba(0, 0, 0, 0.2) 0px 0px 14px 0px' );
 			}
@@ -1586,7 +1611,7 @@ class Kadence_Blocks_Rowlayout_Block extends Kadence_Blocks_Abstract_Block {
 			$src_base = 'youtube' == $background_video_type ? 'https://www.youtube.com/embed/' : 'https://player.vimeo.com/video/';
 			$video_id = 'youtube' == $background_video_type ? $video_attributes['youTube'] : $video_attributes['vimeo'];
 
-			// Vimeo and youtube share a bunch of params, that's convienent.
+			// Vimeo and youtube share a bunch of params, that's convenient.
 			$src_query_string = '?' . http_build_query(
 				array(
 					'autoplay' => 1,
@@ -1879,6 +1904,102 @@ class Kadence_Blocks_Rowlayout_Block extends Kadence_Blocks_Abstract_Block {
 				),
 			)
 		);
+	}
+
+	/**
+	 * The editor paints every Row Layout value itself, inline or in its own
+	 * style tag, the column gutters feed the custom column widths, and the
+	 * background color adds a class, so every site value goes through the
+	 * overlay.
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_overlay_attributes(): array {
+		return array_merge( array_merge( ...$this->site_styles_attribute_groups() ), [ 'bgColor', 'textColor', 'linkColor', 'linkHoverColor' ] );
+	}
+
+	/**
+	 * @inheritDoc
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_attributes_map(): array {
+		return [];
+	}
+
+	/**
+	 * @inheritDoc
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_supports(): array {
+		return [];
+	}
+
+	/**
+	 * @inheritDoc
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_selectors(): array {
+		return [];
+	}
+
+	/**
+	 * Each spacing, gutter and max width takes its unit and its tablet and
+	 * mobile values with it, the radius takes its overflow, and the shadow its
+	 * toggle.
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_attribute_groups(): array {
+		return [
+			[ 'padding', 'tabletPadding', 'mobilePadding', 'paddingUnit' ],
+			[ 'margin', 'tabletMargin', 'mobileMargin', 'marginUnit' ],
+			[ 'columnGutter', 'tabletGutter', 'mobileGutter', 'customGutter', 'gutterType' ],
+			[ 'collapseGutter', 'tabletRowGutter', 'mobileRowGutter', 'customRowGutter', 'rowGutterType' ],
+			[ 'maxWidth', 'responsiveMaxWidth', 'maxWidthUnit' ],
+			[ 'borderStyle', 'tabletBorderStyle', 'mobileBorderStyle' ],
+			[ 'borderRadius', 'tabletBorderRadius', 'mobileBorderRadius', 'borderRadiusUnit', 'borderRadiusOverflow' ],
+			[ 'displayBoxShadow', 'boxShadow' ],
+		];
+	}
+
+	/**
+	 * Rows saved before the padding, margin and border arrays carry separate
+	 * side numbers and the old border colors and widths, which build_css()
+	 * renders instead of the padding, margin and border.
+	 *
+	 * @since 3.9.0
+	 */
+	public function site_styles_legacy_group_attributes(): array {
+		return [
+			'padding'     => [ 'topPadding', 'rightPadding', 'bottomPadding', 'leftPadding', 'topPaddingM', 'rightPaddingM', 'bottomPaddingM', 'leftPaddingM' ],
+			'margin'      => [ 'topMargin', 'bottomMargin', 'topMarginT', 'bottomMarginT', 'topMarginM', 'bottomMarginM' ],
+			'borderStyle' => [ 'border', 'tabletBorder', 'mobileBorder', 'borderWidth', 'tabletBorderWidth', 'mobileBorderWidth' ],
+		];
+	}
+
+	/**
+	 * The Global Styles content size, when it is a plain length a media query can use.
+	 *
+	 * Media queries can't use CSS variables, so values with `var()`, `calc()` or `clamp()`,
+	 * such as the Kadence theme's default, give an empty string. So do `em` values: in a
+	 * media query `em` uses the browser's default font size, while the content width uses
+	 * the font size the content inherits.
+	 *
+	 * @since 3.9.0
+	 *
+	 * @return string The length, for example `650px` or `42rem`, or an empty string.
+	 */
+	private function get_global_styles_content_size_length(): string {
+		$content_size = wp_get_global_settings( [ 'layout', 'contentSize' ] );
+
+		if ( is_string( $content_size ) && preg_match( '/^\d+(\.\d+)?(px|rem)$/', trim( $content_size ) ) ) {
+			return trim( $content_size );
+		}
+
+		return '';
 	}
 }
 

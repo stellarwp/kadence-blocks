@@ -6,6 +6,10 @@
  * @package Kadence Blocks
  */
 
+/*
+ * cspell:ignore accorion blockattr fontsubsets fontvariants indexkey matzeeable surecart
+ */
+
 use function KadenceWP\KadenceBlocks\get_webfont_url;
 
 // Exit if accessed directly.
@@ -47,6 +51,16 @@ class Kadence_Blocks_Frontend {
 	 * @var null
 	 */
 	private static $instance = null;
+
+	/**
+	 * The ids of the posts whose blocks the CSS walk is inside right now, so content that includes itself,
+	 * directly or through other posts, is walked once instead of forever.
+	 *
+	 * @since 3.9.1
+	 *
+	 * @var array<int, true>
+	 */
+	private $walking = [];
 
 	/**
 	 * Instance Control
@@ -218,7 +232,7 @@ class Kadence_Blocks_Frontend {
 		$allowed_tags = apply_filters( 'kadence_blocks_faq_schema_allowed_tags', '<a><strong><br><h2><h3><h4><h5><ul><li><ol><p>', $block );
 		if ( ! is_null( self::$faq_schema ) ) {
 			if ( is_array( $block['innerBlocks'] ) && ! empty( $block['innerBlocks'] ) ) {
-				// an accordion pane has it's "question" in the pane's innerhtml
+				// an accordion pane has its "question" in the pane's innerHTML
 				// the "answer" is everything in innerblocks
 				// here we parse that out and build the question and answer
 				
@@ -257,12 +271,12 @@ class Kadence_Blocks_Frontend {
 	/**
 	 * Checks if the current request is a WP REST API request.
 	 *
-	 * Case #1: After WP_REST_Request initialisation
+	 * Case #1: After WP_REST_Request initialization
 	 * Case #2: Support "plain" permalink settings
 	 * Case #3: It can happen that WP_Rewrite is not yet initialized,
 	 *          so do this (wp-settings.php)
 	 * Case #4: URL Path begins with wp-json/ (your REST prefix)
-	 *          Also supports WP installations in subfolders
+	 *          Also supports WP installations in subdirectories
 	 *
 	 * @returns boolean
 	 * @author matzeeable
@@ -343,6 +357,10 @@ class Kadence_Blocks_Frontend {
 
 	/**
 	 * Print gFonts
+	 *
+	 * @since 3.7.12.1 Escape the stylesheet URL on output.
+	 *
+	 * @param array<string, array{fontfamily: string, fontvariants?: string[], fontsubsets?: string[]}> $gfonts The Google Fonts to load.
 	 */
 	public function print_gfonts( $gfonts ) {
 		$link    = '';
@@ -365,18 +383,18 @@ class Kadence_Blocks_Frontend {
 			}
 		}
 		if ( ! empty( $subsets ) ) {
-			$link .= '&amp;subset=' . implode( ',', $subsets );
+			$link .= '&subset=' . implode( ',', $subsets );
 		}
 		if ( apply_filters( 'kadence_display_swap_google_fonts', true ) ) {
-			$link .= '&amp;display=swap';
+			$link .= '&display=swap';
 		}
 
-		$full_link           = 'https://fonts.googleapis.com/css?family=' . esc_attr( str_replace( '|', '%7C', $link ) );
+		$full_link           = 'https://fonts.googleapis.com/css?family=' . str_replace( '|', '%7C', $link );
 		$local_font_settings = get_option( 'kadence_blocks_font_settings' );
 		if ( $local_font_settings && isset( $local_font_settings['load_fonts_local'] ) && $local_font_settings['load_fonts_local'] == 'true' && function_exists( 'KadenceWP\KadenceBlocks\get_webfont_url' ) ) {
-			$full_link = get_webfont_url( htmlspecialchars_decode( $full_link ) );
+			$full_link = get_webfont_url( $full_link );
 		}
-		echo '<link href="' . $full_link . '" rel="stylesheet">'; //phpcs:ignore
+		echo '<link href="' . esc_url( $full_link ) . '" rel="stylesheet">'; //phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet
 	}
 	/**
 	 * Process the SC Single Product Template for Kadence Blocks.
@@ -459,8 +477,7 @@ class Kadence_Blocks_Frontend {
 						if ( isset( $blockattr['ref'] ) ) {
 							$reusable_block = get_post( $blockattr['ref'] );
 							if ( $reusable_block && 'wp_block' === $reusable_block->post_type ) {
-								$reuse_data_block = parse_blocks( $reusable_block->post_content );
-								$this->blocks_cycle_through( $reuse_data_block, $kadence_blocks );
+								$this->cycle_through_post( $reusable_block, $kadence_blocks );
 							}
 						}
 					}
@@ -471,8 +488,7 @@ class Kadence_Blocks_Frontend {
 						if ( isset( $blockattr['id'] ) ) {
 							$form_block = get_post( $blockattr['id'] );
 							if ( $form_block && 'kadence_form' === $form_block->post_type ) {
-								$form_data_block = parse_blocks( $form_block->post_content );
-								$this->blocks_cycle_through( $form_data_block, $kadence_blocks );
+								$this->cycle_through_post( $form_block, $kadence_blocks );
 							}
 						}
 					}
@@ -483,8 +499,7 @@ class Kadence_Blocks_Frontend {
 						if ( isset( $blockattr['id'] ) ) {
 							$header_block = get_post( $blockattr['id'] );
 							if ( $header_block && 'kadence_header' === $header_block->post_type ) {
-								$header_data_block = parse_blocks( $header_block->post_content );
-								$this->blocks_cycle_through( $header_data_block, $kadence_blocks );
+								$this->cycle_through_post( $header_block, $kadence_blocks );
 							}
 						}
 					}
@@ -495,8 +510,7 @@ class Kadence_Blocks_Frontend {
 						if ( isset( $blockattr['id'] ) ) {
 							$navigation_block = get_post( $blockattr['id'] );
 							if ( $navigation_block && 'kadence_navigation' === $navigation_block->post_type ) {
-								$navigation_data_block = parse_blocks( $navigation_block->post_content );
-								$this->blocks_cycle_through( $navigation_data_block, $kadence_blocks );
+								$this->cycle_through_post( $navigation_block, $kadence_blocks );
 							}
 						}
 					}
@@ -511,7 +525,8 @@ class Kadence_Blocks_Frontend {
 	/**
 	 * Builds css for inner blocks
 	 *
-	 * @param array $inner_blocks array of inner blocks.
+	 * @param array                       $inner_blocks   array of inner blocks.
+	 * @param array<string, class-string> $kadence_blocks Block name => the class that builds its CSS.
 	 */
 	public function blocks_cycle_through( $inner_blocks, $kadence_blocks ) {
 		foreach ( $inner_blocks as $in_indexkey => $inner_block ) {
@@ -535,12 +550,7 @@ class Kadence_Blocks_Frontend {
 						if ( isset( $blockattr['ref'] ) ) {
 							$reusable_block = get_post( $blockattr['ref'] );
 							if ( $reusable_block && 'wp_block' === $reusable_block->post_type ) {
-								$reuse_data_block = parse_blocks( $reusable_block->post_content );
-								// This is a block inside itself.
-								if ( isset( $reuse_data_block[0] ) && isset( $reuse_data_block[0]['blockName'] ) && 'core/block' === $reuse_data_block[0]['blockName'] && isset( $reuse_data_block[0]['attrs'] ) && isset( $reuse_data_block[0]['attrs']['ref'] ) && $reuse_data_block[0]['attrs']['ref'] === $blockattr['ref'] ) {
-									return;
-								}
-								$this->blocks_cycle_through( $reuse_data_block, $kadence_blocks );
+								$this->cycle_through_post( $reusable_block, $kadence_blocks );
 							}
 						}
 					}
@@ -551,8 +561,7 @@ class Kadence_Blocks_Frontend {
 						if ( isset( $blockattr['id'] ) ) {
 							$form_block = get_post( $blockattr['id'] );
 							if ( $form_block && 'kadence_form' === $form_block->post_type ) {
-								$form_data_block = parse_blocks( $form_block->post_content );
-								$this->blocks_cycle_through( $form_data_block, $kadence_blocks );
+								$this->cycle_through_post( $form_block, $kadence_blocks );
 							}
 						}
 					}
@@ -563,8 +572,7 @@ class Kadence_Blocks_Frontend {
 						if ( isset( $blockattr['id'] ) ) {
 							$header_block = get_post( $blockattr['id'] );
 							if ( $header_block && 'kadence_header' === $header_block->post_type ) {
-								$header_data_block = parse_blocks( $header_block->post_content );
-								$this->blocks_cycle_through( $header_data_block, $kadence_blocks );
+								$this->cycle_through_post( $header_block, $kadence_blocks );
 							}
 						}
 					}
@@ -575,8 +583,7 @@ class Kadence_Blocks_Frontend {
 						if ( isset( $blockattr['id'] ) ) {
 							$navigation_block = get_post( $blockattr['id'] );
 							if ( $navigation_block && 'kadence_navigation' === $navigation_block->post_type ) {
-								$navigation_data_block = parse_blocks( $navigation_block->post_content );
-								$this->blocks_cycle_through( $navigation_data_block, $kadence_blocks );
+								$this->cycle_through_post( $navigation_block, $kadence_blocks );
 							}
 						}
 					}
@@ -585,6 +592,31 @@ class Kadence_Blocks_Frontend {
 					$this->blocks_cycle_through( $inner_block['innerBlocks'], $kadence_blocks );
 				}
 			}
+		}
+	}
+
+	/**
+	 * Walk the blocks of a post a block points to (a synced pattern, form, header or navigation), skipping a
+	 * post the walk is already inside so content that includes itself can't loop forever.
+	 *
+	 * @since 3.9.1
+	 *
+	 * @param WP_Post                     $post           The post the block points to.
+	 * @param array<string, class-string> $kadence_blocks Block name => the class that builds its CSS.
+	 *
+	 * @return void
+	 */
+	private function cycle_through_post( $post, $kadence_blocks ) {
+		if ( isset( $this->walking[ $post->ID ] ) ) {
+			return;
+		}
+
+		$this->walking[ $post->ID ] = true;
+
+		try {
+			$this->blocks_cycle_through( parse_blocks( $post->post_content ), $kadence_blocks );
+		} finally {
+			unset( $this->walking[ $post->ID ] );
 		}
 	}
 }
