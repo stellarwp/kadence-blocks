@@ -178,6 +178,7 @@ Release Date: 8th December 2026
 * Fix: Fixed the Style Library color pickers not listing the active theme's palette colors, and kept a picked theme color tied to the theme.
 * Fix: Fixed color pickers listing each global palette color twice under different names on the Kadence theme.
 * Security: Hardened how stored form integration and CAPTCHA keys are returned through the WordPress REST API.
+* Security: Updated the bundled Symfony dependencies to their latest patched releases.
 
 = 3.9.2.1 =
 Release Date: 3rd December 2026
