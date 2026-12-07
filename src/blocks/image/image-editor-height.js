@@ -5,7 +5,7 @@
  * frame, so without a height the crop area mounts 0px tall. The cropper then stores a zero crop size,
  * the next resize divides by it, and the position becomes NaN, which stops drag and zoom. Falling
  * back to the block's width (stored, else measured) and the image ratio gives the area a real height
- * from the start.
+ * from the start. A stored height wins over all of this and is used as is.
  *
  * @param {Object}  sizes               The sizes known to the block.
  * @param {?number} sizes.width         The stored image width.
