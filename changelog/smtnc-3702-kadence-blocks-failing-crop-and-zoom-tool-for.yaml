@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Corrected the crop tool on the Image (Adv) block on WordPress 7.1, where
+  dragging and zooming did not move the image because the crop area opened
+  without a height.
+timestamp: 2026-12-07T13:22:43.201Z
