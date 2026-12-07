@@ -21,7 +21,7 @@ class Kadence_Blocks_Lottie_Sanitizer {
 	 * Recursively removes expressions from decoded Lottie data.
 	 *
 	 * @since 3.8.1
-	 * @since TBD Keeps `x` properties that are animated values, such as split position X and mask expansion.
+	 * @since 3.9.3 Keeps `x` properties that are animated values, such as split position X and mask expansion.
 	 *
 	 * @param array<mixed>|object $data Decoded Lottie JSON.
 	 *
@@ -55,7 +55,7 @@ class Kadence_Blocks_Lottie_Sanitizer {
 	 * Whether an `x` value is an expression. Lottie also uses `x` for animated properties (an object such as
 	 * split position X or mask expansion) and for easing handles (numbers), and those are kept.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param mixed $value The value of an `x` key.
 	 *
@@ -72,7 +72,7 @@ class Kadence_Blocks_Lottie_Sanitizer {
 	/**
 	 * Whether a value is a decoded JSON object stored as an associative array.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param mixed $value The value to check.
 	 *

@@ -326,7 +326,7 @@ class Kadence_Blocks_Settings {
 	 *
 	 * @param array $settings The settings.
 	 * @since 3.9.0 Adds nothing in the Kadence theme's Full Site Editing mode, where Global Styles owns the palette.
-	 * @since TBD Lists a global palette slot once in the theme palette, skipping the stored entry when the theme palette already defines that slot.
+	 * @since 3.9.3 Lists a global palette slot once in the theme palette, skipping the stored entry when the theme palette already defines that slot.
 	 */
 	public function load_color_palette_editor_settings( $settings ) {
 		if ( kadence_blocks_is_fse_mode() ) {
@@ -435,7 +435,7 @@ class Kadence_Blocks_Settings {
 	 * @param WP_Theme_JSON_Data $theme_json The theme.json data object.
 	 * @return WP_Theme_JSON_Data Modified theme.json data.
 	 * @since 3.9.0 Adds nothing in the Kadence theme's Full Site Editing mode, where Global Styles owns the palette.
-	 * @since TBD Lists a global palette slot once, skipping the stored entry when the theme palette already defines that slot.
+	 * @since 3.9.3 Lists a global palette slot once, skipping the stored entry when the theme palette already defines that slot.
 	 */
 	public function load_color_palette_theme_json( $theme_json ) {
 		if ( kadence_blocks_is_fse_mode() ) {
@@ -641,7 +641,7 @@ class Kadence_Blocks_Settings {
 	/**
 	 * Builds the color classes for the stored palette.
 	 *
-	 * @since TBD Also prints core's kebab-case preset variable and color classes for each global palette slot, so core blocks saved with a slot keep their color when the theme palette no longer lists it.
+	 * @since 3.9.3 Also prints core's kebab-case preset variable and color classes for each global palette slot, so core blocks saved with a slot keep their color when the theme palette no longer lists it.
 	 *
 	 * @return string|null The CSS, or null when no palette is stored.
 	 */
@@ -1841,7 +1841,7 @@ class Kadence_Blocks_Settings {
 	 * shows one color twice, so a stored slot is dropped when the theme holds its `theme-` counterpart.
 	 * Entries a user defined themselves, and slots the theme does not define, stay.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param array<int, array{color: string, name: string, slug: string}> $palette       The sanitized stored palette entries.
 	 * @param array<int, array{slug?: string}>                             $theme_palette The theme's own palette entries.

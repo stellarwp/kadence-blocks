@@ -4,7 +4,7 @@ Tags: gutenberg, blocks, page builder, editor, gutenberg blocks
 Donate link: https://www.kadencewp.com/about-us/
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 3.9.2
+Stable tag: 3.9.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -168,6 +168,16 @@ Please report security bugs found in the source code of the Kadence Blocks plugi
 Please report security bugs found in the Kadence Blocks plugin's source code through the Patchstack Vulnerability Disclosure Program https://patchstack.com/database/vdp/kadence-blocks. The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
 == Changelog ==
+
+= 3.9.3 =
+Release Date: 8th December 2026
+* Fix: Fixed Lottie animations that use split position or mask expansion freezing or not loading since 3.8.1.
+* Fix: Fixed the Form block rejecting submissions with a reCAPTCHA error when Google reCAPTCHA v3 was enabled and the page had been open for more than two minutes.
+* Fix: Fixed the Text (Adv) block's Link Color and Hover Color fields listing only the theme palette instead of the Style Library colors.
+* Fix: Fixed a newly shipped Style Library color appearing at the end of its color group on sites that had already saved their palette, instead of in its shipped position.
+* Fix: Fixed the Style Library color pickers not listing the active theme's palette colors, and kept a picked theme color tied to the theme.
+* Fix: Fixed color pickers listing each global palette color twice under different names on the Kadence theme.
+* Security: Hardened how stored form integration and CAPTCHA keys are returned through the WordPress REST API.
 
 = 3.9.2 =
 Release Date: 24th November 2026

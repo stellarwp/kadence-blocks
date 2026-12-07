@@ -16,14 +16,14 @@ use KadenceWP\KadenceBlocks\Utils\Cast;
  * - Everywhere else, including the Kadence theme in FSE mode where Global Styles owns the palette, it
  *   stores a reference to the theme's own color variable, so a later edit to the theme color is picked up.
  *
- * @since TBD
+ * @since 3.9.3
  */
 final class Theme_Palette {
 
 	/**
 	 * The prefix WordPress gives the CSS variable of every palette color.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var string
 	 */
@@ -32,7 +32,7 @@ final class Theme_Palette {
 	/**
 	 * Matches the slug of a Kadence theme palette color, capturing the Kadence palette slot.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var string
 	 */
@@ -42,7 +42,7 @@ final class Theme_Palette {
 	 * Matches a theme color that is a reference to one of the Kadence theme's `--global-paletteN` properties,
 	 * capturing the palette slot.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var string
 	 */
@@ -51,7 +51,7 @@ final class Theme_Palette {
 	/**
 	 * The Kadence theme's accessor function, which returns its template tags.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var string
 	 */
@@ -60,14 +60,14 @@ final class Theme_Palette {
 	/**
 	 * The palette catalog, source of the slot to token alias map.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var Palette_Catalog
 	 */
 	private Palette_Catalog $catalog;
 
 	/**
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param Palette_Catalog $catalog The palette catalog.
 	 */
@@ -81,7 +81,7 @@ final class Theme_Palette {
 	 * A slug is interpolated into a CSS variable name, so only letters, digits and hyphens are accepted. A color
 	 * the site's own palette redefines under the same slug takes that value, as it does in the generated CSS.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @return array<int, array{slug: string, name: string, color: string, value: string}> The palette colors,
 	 *         each with the value a picker stores when it is chosen.
@@ -125,7 +125,7 @@ final class Theme_Palette {
 	/**
 	 * The value a picker stores for a theme color.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param string                $slug  The theme color's slug.
 	 * @param array<string, string> $slots The Kadence palette slot to token alias map.
@@ -148,7 +148,7 @@ final class Theme_Palette {
 	 * `palette_option()` supplies the literal, the same source the block editor uses, and it runs the token
 	 * filter, so a slot a library token claims resolves to the token's color. Any other color is returned as is.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param string $color The palette color as the theme defines it.
 	 *
@@ -182,7 +182,7 @@ final class Theme_Palette {
 	 * The CSS custom property WordPress generates for a theme color, which splits digits from letters
 	 * (`theme-palette1` becomes `theme-palette-1`).
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param string $slug The theme color's slug.
 	 *
@@ -197,7 +197,7 @@ final class Theme_Palette {
 	 * `brand2` and `brand-2` meet. Where a slug is also a theme color, WordPress gives these precedence when it
 	 * generates the color variables.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @return array<string, string> Normalized slug => color.
 	 */
@@ -230,7 +230,7 @@ final class Theme_Palette {
 	 * The Kadence palette slot to token alias map, only where tokens own the slot: the Kadence theme in
 	 * its classic mode. In FSE mode Global Styles owns the palette, so no slot is claimed.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @return array<string, string> Slot slug => token alias.
 	 */

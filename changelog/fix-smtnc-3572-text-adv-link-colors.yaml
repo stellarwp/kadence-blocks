@@ -1,4 +1,0 @@
-significance: patch
-type: fix
-entry: Fixed the Text (Adv) block's Link Color and Hover Color fields listing only the theme palette instead of the Style Library colors.
-timestamp: 2026-12-02T22:21:43.000Z

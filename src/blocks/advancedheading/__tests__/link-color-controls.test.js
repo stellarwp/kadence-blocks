@@ -1,6 +1,6 @@
 /* eslint-env jest */
 /**
- * @since TBD
+ * @since 3.9.3
  */
 
 /**
@@ -77,7 +77,7 @@ afterEach(() => {
  *
  * @param {Object} props The component props, merged over the defaults.
  *
- * @since TBD
+ * @since 3.9.3
  *
  * @return {jest.Mock} The `setAttributes` spy the component writes through.
  */

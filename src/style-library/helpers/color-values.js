@@ -56,7 +56,7 @@ export function toControlValue(value) {
  *                        or a theme color's CSS variable reference.
  *
  * @since 3.8.0
- * @since TBD A theme color's CSS variable reference is stored as it is.
+ * @since 3.9.3 A theme color's CSS variable reference is stored as it is.
  *
  * @return {string} The bare token id, or the CSS variable reference unchanged.
  */

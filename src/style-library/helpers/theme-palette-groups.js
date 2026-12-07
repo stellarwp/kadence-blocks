@@ -15,7 +15,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Read the theme palette the server localized, or an empty list when there is none.
  *
- * @since TBD
+ * @since 3.9.3
  *
  * @return {Array<{slug: string, name: string, color: string, value: string}>} The theme palette entries.
  */
@@ -30,7 +30,7 @@ export function getThemePalette() {
  *
  * @param {Array<{slug: string, name: string, color: string, value: string}>} palette The theme palette entries.
  *
- * @since TBD
+ * @since 3.9.3
  *
  * @return {Array} `[{ id, label, swatches: [{ id, label, value, alias }] }]`, or `[]` when the palette is empty.
  */

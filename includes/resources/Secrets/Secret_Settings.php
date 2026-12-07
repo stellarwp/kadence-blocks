@@ -17,7 +17,7 @@ final class Secret_Settings {
 	 * The character a masked value is built from. A real key never has the
 	 * mask shape, which is how a submitted mask is told apart from a new key.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var string
 	 */
@@ -26,7 +26,7 @@ final class Secret_Settings {
 	/**
 	 * How many mask characters hide the start of a key.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var int
 	 */
@@ -35,7 +35,7 @@ final class Secret_Settings {
 	/**
 	 * How many trailing characters of a key may be shown.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var int
 	 */
@@ -44,7 +44,7 @@ final class Secret_Settings {
 	/**
 	 * The option names that hold secrets. Names that are not registered for REST are ignored.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var string[]
 	 */
@@ -63,7 +63,7 @@ final class Secret_Settings {
 	/**
 	 * Returns the key a request should use: the submitted one, or the stored one when it is missing or a mask.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param mixed  $submitted The key a request carried, if any.
 	 * @param string $option    The option holding the stored key.
@@ -81,7 +81,7 @@ final class Secret_Settings {
 	/**
 	 * Replaces the value of a protected setting in a REST settings read with its masked form.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param mixed  $result The value another filter chose for the setting, or null for the stored one.
 	 * @param string $name   The setting name.
@@ -99,7 +99,7 @@ final class Secret_Settings {
 	/**
 	 * Skips a REST settings write when a protected setting is sent back as its masked value.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param bool   $updated Whether an earlier filter already handled the update.
 	 * @param string $name    The setting name.
@@ -118,7 +118,7 @@ final class Secret_Settings {
 	/**
 	 * Whether a setting holds a secret.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param string $name The setting name.
 	 *
@@ -131,7 +131,7 @@ final class Secret_Settings {
 	/**
 	 * Hides a stored key, showing at most its last few characters.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param string $value The stored key.
 	 *
@@ -158,7 +158,7 @@ final class Secret_Settings {
 	 * A value that merely starts with the mask character, such as a mask with a character
 	 * trimmed off, is not a mask. It is treated as a new key so the edit is not silently dropped.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param string $value The value to test.
 	 *

@@ -1,5 +1,5 @@
 /**
- * @since TBD
+ * @since 3.9.3
  */
 
 /**
@@ -27,7 +27,7 @@ import { resolveColorLiteral } from '../../extension/design-tokens/color-literal
  * @param {Array<{id: string, label: string, swatches: Array<Object>}>} props.colorGroups The block's Style Library color groups.
  * @param {Function} props.setAttributes    The block's attribute setter.
  *
- * @since TBD
+ * @since 3.9.3
  *
  * @return {JSX.Element} The stacked color controls.
  */

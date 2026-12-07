@@ -43,7 +43,7 @@ final class Asset_Loader {
 	/**
 	 * The active theme's palette, offered by the color pickers.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var Theme_Palette
 	 */
@@ -51,7 +51,7 @@ final class Asset_Loader {
 
 	/**
 	 * @since 3.8.0
-	 * @since TBD Added the theme palette.
+	 * @since 3.9.3 Added the theme palette.
 	 *
 	 * @param Asset         $asset         Resolves plugin asset URLs and webpack metadata.
 	 * @param Theme_Palette $theme_palette The active theme's palette, offered by the color pickers.

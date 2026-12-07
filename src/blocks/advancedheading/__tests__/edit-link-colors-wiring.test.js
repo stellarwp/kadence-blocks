@@ -1,6 +1,6 @@
 /* eslint-env jest */
 /**
- * @since TBD
+ * @since 3.9.3
  */
 
 /**
@@ -26,7 +26,7 @@ const ast = parse(source, { sourceType: 'module', plugins: ['jsx'] });
  * @param {Object}   node      The node to search from.
  * @param {Function} predicate Receives a node and returns whether to keep it.
  *
- * @since TBD
+ * @since 3.9.3
  *
  * @return {Array<Object>} The matching nodes, in source order.
  */
@@ -65,7 +65,7 @@ function findAll(node, predicate) {
  *
  * @param {string} name The component name.
  *
- * @since TBD
+ * @since 3.9.3
  *
  * @return {Array<Object>} The matching JSX elements.
  */
@@ -79,7 +79,7 @@ function elementsNamed(name) {
  * @param {Object} element The JSX element.
  * @param {string} name    The attribute name.
  *
- * @since TBD
+ * @since 3.9.3
  *
  * @return {?string} The identifier name.
  */

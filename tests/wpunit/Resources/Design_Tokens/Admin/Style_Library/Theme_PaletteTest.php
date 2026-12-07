@@ -19,7 +19,7 @@ final class Theme_PaletteTest extends TestCase {
 	/**
 	 * The class under test.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var Theme_Palette
 	 */

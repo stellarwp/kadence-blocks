@@ -37,7 +37,7 @@ import { EMPTY_LISTING, STORE_NAME } from '../store/constants';
  * Read the site's active palette as color-control groups.
  *
  * @since 3.8.0
- * @since TBD The active theme's palette is listed first, as a "Theme" group.
+ * @since 3.9.3 The active theme's palette is listed first, as a "Theme" group.
  *
  * @return {Array} `[{ id, label, swatches: [{ id, label, value, alias }] }]`, empty when the feed or
  *         the listing is not available and the theme has no palette.

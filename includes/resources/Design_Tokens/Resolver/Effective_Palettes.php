@@ -496,7 +496,7 @@ final class Effective_Palettes {
 	 * to another group is already listed, so it is left where it is.
 	 *
 	 * @since 3.9.1
-	 * @since TBD A missing swatch joins its group in its shipped position instead of at the end.
+	 * @since 3.9.3 A missing swatch joins its group in its shipped position instead of at the end.
 	 *
 	 * @param array<string, mixed> $section  The effective colorPalettes section.
 	 * @param array<string, mixed> $baseline The baseline colorPalettes section.
@@ -573,7 +573,7 @@ final class Effective_Palettes {
 	 * Insert missing shipped swatches into a stored group, each right after the nearest earlier shipped swatch
 	 * the group lists, or at the start when none does. Swatches the site added or reordered keep their place.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param array<int, mixed> $stored  The stored group's swatches.
 	 * @param array<int, mixed> $shipped The shipped group's swatches, in shipped order.
@@ -615,7 +615,7 @@ final class Effective_Palettes {
 	/**
 	 * Find a swatch's position in a group's swatch list by its token.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @param array<int, mixed> $swatches The group's swatches.
 	 * @param string            $token    The swatch token to find.

@@ -11,7 +11,7 @@ const SCRIPT = '../kb-form-block.js';
  * @param {Object|undefined} grecaptcha The grecaptcha mock, or undefined for none.
  * @param {string}           tokenField The hidden token field markup.
  *
- * @since TBD
+ * @since 3.9.3
  *
  * @return {Object} The form and the list of sent request bodies.
  */
@@ -52,7 +52,7 @@ function setup(
  *
  * @param {HTMLFormElement} form The form to submit.
  *
- * @since TBD
+ * @since 3.9.3
  *
  * @return {Promise} Resolves once the submit handler has finished.
  */

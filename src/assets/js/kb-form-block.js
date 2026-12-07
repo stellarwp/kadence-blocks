@@ -349,7 +349,7 @@
 		 *
 		 * @param {HTMLFormElement} form The form being submitted.
 		 *
-		 * @since TBD
+		 * @since 3.9.3
 		 *
 		 * @return {Promise<string|null>} The token to send, or null when the form has no v3 field.
 		 */
@@ -396,7 +396,7 @@
 		 * @param {URLSearchParams}  form_data    The data to send.
 		 * @param {HTMLElement}      submitButton The form's submit button.
 		 *
-		 * @since TBD
+		 * @since 3.9.3
 		 */
 		sendRequest(form, form_data, submitButton) {
 			let waitingForRedirect = false;

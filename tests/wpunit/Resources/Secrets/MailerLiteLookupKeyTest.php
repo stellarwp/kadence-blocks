@@ -12,7 +12,7 @@ final class MailerLiteLookupKeyTest extends TestCase {
 	/**
 	 * The key the MailerLite request was sent with, or null when no request was made.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var string|null
 	 */

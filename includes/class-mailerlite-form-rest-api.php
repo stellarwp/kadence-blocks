@@ -33,7 +33,7 @@ class Kadence_MailerLite_REST_Controller extends WP_REST_Controller {
 	/**
 	 * The MailerLite endpoints the form editor needs, the only ones the stored key may reach.
 	 *
-	 * @since TBD
+	 * @since 3.9.3
 	 *
 	 * @var string[]
 	 */
