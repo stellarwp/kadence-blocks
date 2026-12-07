@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Fixed color pickers listing each global palette color twice under different names on the Kadence theme.
+timestamp: 2026-12-01T00:00:00.000Z

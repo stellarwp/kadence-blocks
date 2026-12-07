@@ -1,0 +1,5 @@
+significance: patch
+type: security
+entry: Hardened how stored form integration and CAPTCHA keys are returned
+  through the WordPress REST API.
+timestamp: 2026-11-30T20:52:48.007Z

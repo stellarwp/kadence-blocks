@@ -236,6 +236,17 @@ describe('toStoredValue', () => {
 	it('unwraps a bracket alias back to the bare id this field stores', () => {
 		expect(toStoredValue('{semantic.color.accent.main}')).toBe('semantic.color.accent.main');
 	});
+
+	/**
+	 * A theme color's CSS variable reference is stored as it is, not trimmed like a bracket alias.
+	 *
+	 * @return {void}
+	 */
+	it('keeps a CSS variable reference unchanged', () => {
+		expect(toStoredValue('var(--wp--preset--color--theme-palette1)')).toBe(
+			'var(--wp--preset--color--theme-palette1)'
+		);
+	});
 });
 
 describe('resolveLiteral', () => {
@@ -382,5 +393,116 @@ describe('ColorSelectField', () => {
 		capturedProps.onClear();
 
 		expect(onChange).toHaveBeenCalledWith('');
+	});
+});
+
+describe('ColorSelectField theme palette', () => {
+	const THEME_PALETTE = [
+		{
+			slug: 'theme-palette1',
+			name: 'Accent',
+			color: '#3182ce',
+			value: 'var(--wp--preset--color--theme-palette1)',
+		},
+		{
+			slug: 'theme-palette2',
+			name: 'Accent - alt',
+			color: '#2b6cb0',
+			value: '{primitive.color.brand.secondary}',
+		},
+	];
+
+	afterEach(() => {
+		delete window.kadenceStyleLibraryParams;
+	});
+
+	/**
+	 * The theme's palette is offered as a leading "Theme" group, ahead of the Style Library groups.
+	 *
+	 * @return {void}
+	 */
+	it('lists the theme palette as the first group', () => {
+		window.kadenceStyleLibraryParams = { themePalette: THEME_PALETTE };
+
+		render();
+
+		expect(capturedProps.groups.map((group) => group.id)).toEqual(['theme', 'accent']);
+		expect(capturedProps.groups[0].swatches).toEqual([
+			{
+				id: 'theme:theme-palette1',
+				label: 'Accent',
+				value: '#3182ce',
+				alias: 'var(--wp--preset--color--theme-palette1)',
+				fixed: true,
+			},
+			{
+				id: 'theme:theme-palette2',
+				label: 'Accent - alt',
+				value: '#2b6cb0',
+				alias: '{primitive.color.brand.secondary}',
+				fixed: true,
+			},
+		]);
+	});
+
+	/**
+	 * Picking a theme color that tracks the theme writes its CSS variable reference, so the color follows
+	 * later theme edits.
+	 *
+	 * @return {void}
+	 */
+	it('writes a picked theme color reference unchanged', () => {
+		window.kadenceStyleLibraryParams = { themePalette: THEME_PALETTE };
+		const onChange = jest.fn();
+
+		render({ onChange });
+		capturedProps.onPick(capturedProps.groups[0].swatches[0].alias);
+
+		expect(onChange).toHaveBeenCalledWith('var(--wp--preset--color--theme-palette1)');
+	});
+
+	/**
+	 * Picking a theme color that a library token owns writes the bare token id, like any library pick.
+	 *
+	 * @return {void}
+	 */
+	it('writes a picked token-backed theme color as a bare token id', () => {
+		window.kadenceStyleLibraryParams = { themePalette: THEME_PALETTE };
+		const onChange = jest.fn();
+
+		render({ onChange });
+		capturedProps.onPick(capturedProps.groups[0].swatches[1].alias);
+
+		expect(onChange).toHaveBeenCalledWith('primitive.color.brand.secondary');
+	});
+
+	/**
+	 * A stored theme color reference reaches the control as it is, so the matching swatch shows as selected.
+	 *
+	 * @return {void}
+	 */
+	it('passes a stored theme color reference through unchanged', () => {
+		window.kadenceStyleLibraryParams = { themePalette: THEME_PALETTE };
+
+		render({ value: 'var(--wp--preset--color--theme-palette1)' });
+
+		expect(capturedProps.value).toBe('var(--wp--preset--color--theme-palette1)');
+	});
+
+	/**
+	 * With no localized theme palette the picker lists only the Style Library groups.
+	 *
+	 * @return {void}
+	 */
+	it.each([
+		['the global is missing', undefined],
+		['the palette is empty', { themePalette: [] }],
+		['the palette is not a list', { themePalette: 'nope' }],
+	])('lists only the Style Library groups when %s', (_name, params) => {
+		window.kadenceStyleLibraryParams = params;
+
+		render();
+
+		expect(capturedProps.groups.map((group) => group.id)).toEqual(['accent']);
 	});
 });
