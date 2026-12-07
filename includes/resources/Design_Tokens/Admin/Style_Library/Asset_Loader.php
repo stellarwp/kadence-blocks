@@ -41,12 +41,24 @@ final class Asset_Loader {
 	private Asset $asset;
 
 	/**
-	 * @since 3.8.0
+	 * The active theme's palette, offered by the color pickers.
 	 *
-	 * @param Asset $asset Resolves plugin asset URLs and webpack metadata.
+	 * @since TBD
+	 *
+	 * @var Theme_Palette
 	 */
-	public function __construct( Asset $asset ) {
-		$this->asset = $asset;
+	private Theme_Palette $theme_palette;
+
+	/**
+	 * @since 3.8.0
+	 * @since TBD Added the theme palette.
+	 *
+	 * @param Asset         $asset         Resolves plugin asset URLs and webpack metadata.
+	 * @param Theme_Palette $theme_palette The active theme's palette, offered by the color pickers.
+	 */
+	public function __construct( Asset $asset, Theme_Palette $theme_palette ) {
+		$this->asset         = $asset;
+		$this->theme_palette = $theme_palette;
 	}
 
 	/**
@@ -96,11 +108,22 @@ final class Asset_Loader {
 			'all'
 		);
 
+		/*
+		 * The screen prints none of the theme's color variables, so a preset set to a theme color would preview as no
+		 * color. WordPress's own variables, custom properties included, match what the front end defines.
+		 */
+		$variables = wp_get_global_stylesheet( [ 'variables' ] );
+
+		if ( $variables !== '' ) {
+			wp_add_inline_style( self::SCRIPT_HANDLE, $variables );
+		}
+
 		wp_localize_script(
 			self::SCRIPT_HANDLE,
 			'kadenceStyleLibraryParams',
 			[
 				'pluginVersion' => KADENCE_BLOCKS_VERSION,
+				'themePalette'  => $this->theme_palette->all(),
 			]
 		);
 
