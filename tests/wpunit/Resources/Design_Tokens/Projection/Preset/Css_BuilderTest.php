@@ -234,6 +234,24 @@ final class Css_BuilderTest extends TestCase {
 	}
 
 	/**
+	 * A preset color stored as a theme color's CSS variable reference is emitted as that reference, so the color
+	 * follows the theme.
+	 *
+	 * @return void
+	 */
+	public function testAStoredThemeColorReferenceIsEmittedAsIs(): void {
+		$this->store->save_document(
+			'{"$extensions":{"com.kadence.designTokens":{"presets":{"kadence/singlebtn":{'
+			. '"default":{"tokens":{"button-bg":"var(--wp--preset--color--theme-palette1)"}}}}}}}'
+		);
+
+		$css = $this->builder( $this->registry )->css( 'default' );
+
+		$this->assertStringContainsString( '--kb-token--preset--kadence-singlebtn--default--button-bg:var(--wp--preset--color--theme-palette1);', $css );
+		$this->assertStringContainsString( '.wp-block-kadence-singlebtn{--global-palette-btn-bg:var(--kb-token--preset--kadence-singlebtn--default--button-bg);', $css );
+	}
+
+	/**
 	 * A button that selected the Default preset by name follows the same activation rule as one that
 	 * selected nothing, so both render the theme's own colors on an untouched library.
 	 *
