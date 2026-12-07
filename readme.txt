@@ -179,6 +179,10 @@ Release Date: 8th December 2026
 * Fix: Fixed color pickers listing each global palette color twice under different names on the Kadence theme.
 * Security: Hardened how stored form integration and CAPTCHA keys are returned through the WordPress REST API.
 
+= 3.9.2.1 =
+Release Date: 3rd December 2026
+* Security: Hardened lazy loading in the Performance Optimizer. Props to dzaku for reporting.
+
 = 3.9.2 =
 Release Date: 24th November 2026
 * Add: Added a setting on the Kadence Blocks Settings page to opt in to or withdraw usage data sharing consent at any time.
