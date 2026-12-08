@@ -52,12 +52,14 @@ export function toControlValue(value) {
 /**
  * Bridge `ColorControl`'s picked alias back into the bare id this field stores.
  *
- * @param {string} alias The bracket alias `onPick` handed back (e.g. `{semantic.color.accent.main}`).
+ * @param {string} alias The alias `onPick` handed back: a bracket alias (e.g. `{semantic.color.accent.main}`),
+ *                        or a theme color's CSS variable reference.
  *
  * @since 3.8.0
+ * @since 3.9.3 A theme color's CSS variable reference is stored as it is.
  *
- * @return {string} The bare token id.
+ * @return {string} The bare token id, or the CSS variable reference unchanged.
  */
 export function toStoredValue(alias) {
-	return alias.slice(1, -1);
+	return alias.startsWith('{') && alias.endsWith('}') ? alias.slice(1, -1) : alias;
 }

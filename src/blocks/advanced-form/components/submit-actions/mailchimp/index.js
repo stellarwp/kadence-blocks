@@ -71,8 +71,10 @@ function MailChimpControls({ formInnerBlocks, parentClientId, settings, save }) 
 			return;
 		}
 
+		// A masked key has no "-" separator to read the datacenter from, so only an entered key is checked here; the server resolves a masked key.
+		const isMaskedKey = api.startsWith('•');
 		const sub = api.split('-')[1];
-		if (!sub) {
+		if (!sub && !isMaskedKey) {
 			setLists([]);
 			setListsLoaded(true);
 			return;

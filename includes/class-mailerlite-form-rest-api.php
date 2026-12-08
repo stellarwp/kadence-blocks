@@ -3,6 +3,8 @@
  * REST API Mailchimp controller customized for Kadence Form
  */
 
+use KadenceWP\KadenceBlocks\Secrets\Secret_Settings;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -28,6 +30,14 @@ class Kadence_MailerLite_REST_Controller extends WP_REST_Controller {
 	 */
 	const PROP_QUERY_ARGS = 'queryargs';
 
+	/**
+	 * The MailerLite endpoints the form editor needs, the only ones the stored key may reach.
+	 *
+	 * @since 3.9.3
+	 *
+	 * @var string[]
+	 */
+	private const STORED_KEY_ENDPOINTS = [ 'groups', 'fields' ];
 
 	/**
 	 * Constructor.
@@ -74,11 +84,21 @@ class Kadence_MailerLite_REST_Controller extends WP_REST_Controller {
 	 * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
 	 */
 	public function get_items( $request ) {
-		$api_key    = $request->get_param( self::PROP_API_KEY );
+		$submitted  = $request->get_param( self::PROP_API_KEY );
+		$api_key    = Secret_Settings::resolve_key( $submitted, 'kadence_blocks_mailerlite_api' );
 		$end_point  = $request->get_param( self::PROP_END_POINT );
 		$query_args = $request->get_param( self::PROP_QUERY_ARGS );
 		if ( empty( $api_key ) ) {
 			return 'Error';
+		}
+		$uses_stored_key = $submitted !== $api_key;
+		// The stored key is the site's. Only users who could read it from the settings may use it, as before it was masked.
+		if ( $uses_stored_key && ! current_user_can( 'manage_options' ) ) {
+			return new WP_Error( 'rest_kb_mailerlite_key_forbidden', __( 'You are not allowed to use the saved MailerLite key.', 'kadence-blocks' ), [ 'status' => 403 ] );
+		}
+		// It may also only run the lookups the editor needs, not any MailerLite endpoint.
+		if ( $uses_stored_key && ! in_array( $end_point, self::STORED_KEY_ENDPOINTS, true ) ) {
+			return new WP_Error( 'rest_kb_mailerlite_endpoint_forbidden', __( 'The saved MailerLite key cannot be used for this endpoint.', 'kadence-blocks' ), [ 'status' => 403 ] );
 		}
 		if ( strlen( $api_key ) > 100 ) {
 			// New connect API.

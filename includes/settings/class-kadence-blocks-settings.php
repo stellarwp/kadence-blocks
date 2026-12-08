@@ -326,6 +326,7 @@ class Kadence_Blocks_Settings {
 	 *
 	 * @param array $settings The settings.
 	 * @since 3.9.0 Adds nothing in the Kadence theme's Full Site Editing mode, where Global Styles owns the palette.
+	 * @since 3.9.3 Lists a global palette slot once in the theme palette, skipping the stored entry when the theme palette already defines that slot.
 	 */
 	public function load_color_palette_editor_settings( $settings ) {
 		if ( kadence_blocks_is_fse_mode() ) {
@@ -415,6 +416,10 @@ class Kadence_Blocks_Settings {
 				$settings['colors'] = $newpalette;
 				if ( function_exists( 'get_block_editor_settings' ) ) {
 					if ( isset( $settings['__experimentalFeatures']['color']['palette']['theme'] ) && is_array( $settings['__experimentalFeatures']['color']['palette']['theme'] ) ) {
+						// Override mode keeps every stored entry; only merge mode drops the slots the theme already defines.
+						if ( ! is_array( $palette ) || ! isset( $palette['override'] ) || true !== $palette['override'] ) {
+							$san_palette = $this->without_theme_slots( $san_palette, $settings['__experimentalFeatures']['color']['palette']['theme'] );
+						}
 						$newpalette = array_merge( $settings['__experimentalFeatures']['color']['palette']['theme'], $san_palette );
 						$newpalette = array_values( array_map( 'unserialize', array_unique( array_map( 'serialize', $newpalette ) ) ) );
 					}
@@ -430,6 +435,7 @@ class Kadence_Blocks_Settings {
 	 * @param WP_Theme_JSON_Data $theme_json The theme.json data object.
 	 * @return WP_Theme_JSON_Data Modified theme.json data.
 	 * @since 3.9.0 Adds nothing in the Kadence theme's Full Site Editing mode, where Global Styles owns the palette.
+	 * @since 3.9.3 Lists a global palette slot once, skipping the stored entry when the theme palette already defines that slot.
 	 */
 	public function load_color_palette_theme_json( $theme_json ) {
 		if ( kadence_blocks_is_fse_mode() ) {
@@ -477,8 +483,15 @@ class Kadence_Blocks_Settings {
 						$theme_support = get_theme_support( 'editor-color-palette' );
 						if ( is_array( $theme_support ) && ! empty( $theme_support[0] ) ) {
 							$existing_theme = $theme_support[0];
+							// Only the Kadence theme's fallback can carry the stored paletteN copies; another theme's own entries stay.
+							if ( kadence_blocks_is_kadence_theme() ) {
+								$existing_theme = $this->without_theme_slots( $existing_theme, $existing_theme );
+							}
 						}
 					}
+
+					// The Kadence theme defines these slots as theme-paletteN, so the stored paletteN copies would list each color twice.
+					$san_palette = $this->without_theme_slots( $san_palette, $existing_theme );
 
 					// Merge custom colors with theme palette.
 					$merged_palette = array_merge( $existing_theme, $san_palette );
@@ -625,6 +638,13 @@ class Kadence_Blocks_Settings {
 		return $settings;
 	}
 
+	/**
+	 * Builds the color classes for the stored palette.
+	 *
+	 * @since 3.9.3 Also prints core's kebab-case preset variable and color classes for each global palette slot, so core blocks saved with a slot keep their color when the theme palette no longer lists it.
+	 *
+	 * @return string|null The CSS, or null when no palette is stored.
+	 */
 	private function get_color_palette_css() {
 		$palette = json_decode( get_option( 'kadence_blocks_colors' ) );
 
@@ -643,6 +663,18 @@ class Kadence_Blocks_Settings {
 					$slug  = $set['slug'];
 					$color = $set['color'];
 					$color_palette_css .= ':root .has-' . esc_attr( $slug ) . '-color{color:' . esc_attr( $color ) . '}:root .has-' . esc_attr( $slug ) . '-background-color{background-color:' . esc_attr( $color ) . '}';
+
+					/*
+					 * Core names a global palette slot's preset in kebab case (palette-1). Once the theme palette stops listing the
+					 * stored slot, core no longer prints these, so a core block saved with that color needs them here.
+					 */
+					if ( Kadence_Palette_Slot::is_slot( $slug ) ) {
+						$kebab_slug         = preg_replace( '/([a-z])(\d)/', '$1-$2', $slug );
+						$color_palette_css .= ':root{--wp--preset--color--' . esc_attr( $kebab_slug ) . ':' . esc_attr( $color ) . '}'
+							. ':root .has-' . esc_attr( $kebab_slug ) . '-color{color:' . esc_attr( $color ) . '}'
+							. ':root .has-' . esc_attr( $kebab_slug ) . '-background-color{background-color:' . esc_attr( $color ) . '}'
+							. ':root .has-' . esc_attr( $kebab_slug ) . '-border-color{border-color:' . esc_attr( $color ) . '}';
+					}
 				}
 
 				return $color_palette_css;
@@ -1796,6 +1828,47 @@ class Kadence_Blocks_Settings {
 				$palette,
 				static function ( array $entry ): bool {
 					return ! is_string( $entry['slug'] ) || ! Kadence_Palette_Slot::is_slot( $entry['slug'] );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Drop the stored global palette slots the theme palette already defines.
+	 *
+	 * The Kadence theme defines the same fifteen colors as `theme-palette1` to `theme-palette15`, while the
+	 * Design Tokens palette stores them as `palette1` to `palette15` under other names. Merging both lists
+	 * shows one color twice, so a stored slot is dropped when the theme holds its `theme-` counterpart.
+	 * Entries a user defined themselves, and slots the theme does not define, stay.
+	 *
+	 * @since 3.9.3
+	 *
+	 * @param array<int, array{color: string, name: string, slug: string}> $palette       The sanitized stored palette entries.
+	 * @param array<int, array{slug?: string}>                             $theme_palette The theme's own palette entries.
+	 *
+	 * @return array<int, array{color: string, name: string, slug: string}> The stored entries to merge into the theme palette.
+	 */
+	private function without_theme_slots( array $palette, array $theme_palette ): array {
+		$theme_prefix = 'theme-';
+		$theme_slots  = [];
+
+		foreach ( $theme_palette as $entry ) {
+			if ( ! isset( $entry['slug'] ) ) {
+				continue;
+			}
+
+			if ( str_starts_with( $entry['slug'], $theme_prefix ) ) {
+				$theme_slots[ substr( $entry['slug'], strlen( $theme_prefix ) ) ] = true;
+			}
+		}
+
+		return array_values(
+			array_filter(
+				$palette,
+				static function ( array $entry ) use ( $theme_slots ): bool {
+					return ! is_string( $entry['slug'] )
+						|| ! Kadence_Palette_Slot::is_slot( $entry['slug'] )
+						|| ! isset( $theme_slots[ $entry['slug'] ] );
 				}
 			)
 		);

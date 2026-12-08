@@ -21,6 +21,7 @@ import { useSelect } from '@wordpress/data';
  */
 import { mapPaletteToColorControlGroups } from '../../token-controls';
 import { getDesignTokensFeed } from '../helpers/tokens';
+import { getThemePalette, mapThemePaletteToColorControlGroups } from '../helpers/theme-palette-groups';
 // `STORE_NAME` comes from `store/constants` directly, not `store` (the index every hook imports
 // it from) — the index's module body calls `register(createReduxStore(...))`, pulling in
 // `store/resolvers.js` and, through it, `api/client.js`'s `@wordpress/api-fetch` import. That is
@@ -36,9 +37,10 @@ import { EMPTY_LISTING, STORE_NAME } from '../store/constants';
  * Read the site's active palette as color-control groups.
  *
  * @since 3.8.0
+ * @since 3.9.3 The active theme's palette is listed first, as a "Theme" group.
  *
  * @return {Array} `[{ id, label, swatches: [{ id, label, value, alias }] }]`, empty when the feed or
- *         the listing is not available.
+ *         the listing is not available and the theme has no palette.
  */
 export function useActivePaletteGroups() {
 	const feed = getDesignTokensFeed();
@@ -52,5 +54,5 @@ export function useActivePaletteGroups() {
 
 	const activeRow = listing.palettes.find((row) => row.id === listing.currentId) ?? null;
 
-	return mapPaletteToColorControlGroups(activeRow);
+	return [...mapThemePaletteToColorControlGroups(getThemePalette()), ...mapPaletteToColorControlGroups(activeRow)];
 }

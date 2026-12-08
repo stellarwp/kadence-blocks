@@ -1,4 +1,0 @@
-significance: patch
-type: security
-entry: Hardened lazy loading in the Performance Optimizer. Props to dzaku for reporting.
-timestamp: 2026-12-01T08:56:18.749Z
