@@ -376,7 +376,8 @@ class Kadence_Blocks_Header_Block extends Kadence_Blocks_Abstract_Block {
 	 * @since TBD A post set to "Enable" makes the header transparent on tablet and mobile too.
 	 *
 	 * @param array  $header_attributes The block attributes.
-	 * @param string $size The size.
+	 * @param string $unique_id         The header block's unique ID.
+	 * @param string $size              The device size: desktop, tablet or mobile.
 	 * @return bool
 	 */
 	private function is_header_transparent( $header_attributes, $unique_id = 'id', $size = 'desktop' ) {
