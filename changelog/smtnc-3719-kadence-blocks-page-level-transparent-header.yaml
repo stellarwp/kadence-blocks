@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Extended the page-level Transparent Header "Enable" setting for Advanced
+  Headers to tablet and mobile, not just desktop.
+timestamp: 2026-12-08T08:34:52.344Z
