@@ -11,6 +11,7 @@
 import classnames from 'classnames';
 import Select from 'react-select';
 import getQuery from './get-query';
+import preventLinkNavigation from './prevent-link-navigation';
 import { debounce } from 'lodash';
 
 /**
@@ -1023,6 +1024,7 @@ function KadencePosts(props) {
 							: 'kb-no-thumb'
 					) + ' entry content-bg entry content-bg loop-entry components-disabled'
 				}
+				onClick={preventLinkNavigation}
 			>
 				{image && post.featured_image_src_large && post.featured_image_src_large[0] !== undefined && (
 					// eslint-disable-next-line jsx-a11y/anchor-is-valid
