@@ -69,6 +69,7 @@ import {
 import { EditorBoxControl } from '../../extension/design-tokens/components/EditorBoxControl';
 import { EditorShadowControl } from '../../extension/design-tokens/components/EditorShadowControl';
 import { imageBoxShadowCss } from './box-shadow';
+import { imageEditorHeight } from './image-editor-height';
 import { ShadowColorField } from '../../extension/design-tokens/components/shadow-color';
 import { useColorGroups } from '../../extension/design-tokens/hooks/use-color-groups';
 import { resolveColorLiteral } from '../../extension/design-tokens/color-literal';
@@ -2058,8 +2059,7 @@ export default function Image({
 				id={id}
 				url={previewURL}
 				width={width}
-				height={height}
-				clientWidth={clientWidth}
+				height={imageEditorHeight({ width, height, clientWidth, naturalWidth, naturalHeight })}
 				naturalHeight={naturalHeight}
 				naturalWidth={naturalWidth}
 				onSaveImage={(imageAttributes) => setAttributes(imageAttributes)}
