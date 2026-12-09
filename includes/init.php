@@ -627,12 +627,18 @@ add_action('enqueue_block_assets', function (): void {
 
 /**
  * Filter core to remove loading = lazy if class is present.
+ *
+ * @since TBD Applies in every rendering context, not only `the_content`, so images inside Kadence Elements are covered too.
+ *
+ * @param bool|string $value   The loading attribute value, or false to omit it.
+ * @param string      $image   The image tag markup.
+ * @param string      $context The context core is filtering the tags in. No longer used, kept so the signature stays backward compatible.
+ *
+ * @return bool|string The loading attribute value, or false to omit it.
  */
 function kadence_blocks_skip_lazy_load( $value, $image, $context ) {
-	if ( 'the_content' === $context ) {
-		if ( false !== strpos( $image, 'kb-skip-lazy' ) ) {
-			return false; // Set to false so lazy loading attribute is omitted.
-		}
+	if ( false !== strpos( $image, 'kb-skip-lazy' ) ) {
+		return false; // Set to false so lazy loading attribute is omitted.
 	}
 	return $value;
 }
