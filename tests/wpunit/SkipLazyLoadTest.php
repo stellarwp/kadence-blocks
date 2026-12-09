@@ -38,6 +38,38 @@ class SkipLazyLoadTest extends WPTestCase {
 	}
 
 	/**
+	 * Only an exact `kb-skip-lazy` class opts an image out, so the marker appearing elsewhere in the tag keeps lazy loading.
+	 *
+	 * @dataProvider unmarkedImageProvider
+	 *
+	 * @param string $classes The class attribute value.
+	 * @param string $src     The image source URL.
+	 *
+	 * @return void
+	 */
+	public function testImageWithoutExactSkipClassIsStillLazyLoaded( string $classes, string $src ): void {
+		$html = wp_filter_content_tags( $this->imageHtml( $classes, $src ), 'ktp_the_content' );
+
+		$this->assertStringContainsString( 'loading="lazy"', $html );
+	}
+
+	/**
+	 * Images that mention the marker without carrying it as a class.
+	 *
+	 * @return Generator
+	 */
+	public function unmarkedImageProvider(): Generator {
+		yield 'marker only in the URL' => [
+			'classes' => 'kb-img wp-image-1',
+			'src'     => 'https://example.com/kb-skip-lazy-example.jpg',
+		];
+		yield 'marker as part of another class' => [
+			'classes' => 'kb-img wp-image-1 kb-skip-lazy-extra',
+			'src'     => 'https://example.com/image.jpg',
+		];
+	}
+
+	/**
 	 * Rendering contexts: regular post content, the Kadence Pro Elements filter and the Kadence theme filter.
 	 *
 	 * @return Generator
@@ -52,10 +84,11 @@ class SkipLazyLoadTest extends WPTestCase {
 	 * Builds an image tag with the dimensions core needs before it considers lazy loading.
 	 *
 	 * @param string $classes The class attribute value.
+	 * @param string $src     The image source URL.
 	 *
 	 * @return string The image markup.
 	 */
-	private function imageHtml( string $classes ): string {
-		return '<img src="https://example.com/image.jpg" width="600" height="400" alt="" class="' . $classes . '" />';
+	private function imageHtml( string $classes, string $src = 'https://example.com/image.jpg' ): string {
+		return '<img src="' . $src . '" width="600" height="400" alt="" class="' . $classes . '" />';
 	}
 }
