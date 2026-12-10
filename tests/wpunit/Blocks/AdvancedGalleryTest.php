@@ -165,8 +165,17 @@ class AdvancedGalleryTest extends KadenceBlocksUnit {
 	 * @return string The rendered image markup.
 	 */
 	private function render_caption( string $caption ): string {
-		$image      = [ 'url' => 'https://example.com/a.jpg', 'id' => 0, 'caption' => $caption ];
-		$attributes = [ 'uniqueID' => '9_ag', 'type' => 'masonry', 'showCaption' => true, 'captionStyle' => 'below' ];
+		$image      = [
+			'url'     => 'https://example.com/a.jpg',
+			'id'      => 0,
+			'caption' => $caption,
+		];
+		$attributes = [
+			'uniqueID'     => '9_ag',
+			'type'         => 'masonry',
+			'showCaption'  => true,
+			'captionStyle' => 'below',
+		];
 
 		return $this->block->render_gallery_images( $image, $attributes );
 	}
