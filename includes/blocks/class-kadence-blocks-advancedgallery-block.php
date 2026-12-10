@@ -1133,7 +1133,7 @@ class Kadence_Blocks_Advancedgallery_Block extends Kadence_Blocks_Abstract_Block
 		}
 		$item_tag = ( ( 'carousel' === $type || 'slider' === $type || 'thumbslider' === $type || 'fluidcarousel' === $type || 'mosaic' === $type ) ? 'div' : 'li' );
 		$fig_tag = ( empty( $href ) && 'below' === $caption_style ? 'figcaption' : 'div' );
-		$figcap = '<' . $fig_tag . ' class="kadence-blocks-gallery-item__caption">' . ( ! empty( $caption ) && is_string( $caption ) ? wp_kses_post( $caption ) : '' ) . '</' . $fig_tag . '>';
+		$figcap = '<' . $fig_tag . ' class="kadence-blocks-gallery-item__caption">' . ( ! empty( $caption ) && is_string( $caption ) ? $this->sanitize_caption( $caption ) : '' ) . '</' . $fig_tag . '>';
 
 		//links in the main gallery caption can mess with lightbox function, strip them out.
 		// they're okay in the lightbox though.
@@ -1294,6 +1294,56 @@ class Kadence_Blocks_Advancedgallery_Block extends Kadence_Blocks_Abstract_Block
 				),
 			)
 		);
+	}
+
+	/**
+	 * Lets color functions through core's inline style check.
+	 *
+	 * WordPress rejects any style value containing parentheses unless the function is on its short
+	 * list (var, calc, min, ...), so an inline highlight like `background-color:rgba(0, 0, 0, 0)`
+	 * loses its whole style and the browser's default `mark` background shows.
+	 *
+	 * @since TBD
+	 *
+	 * @param bool|mixed $allow_css       Whether core considers the CSS in the test string safe. Left untyped because an earlier callback on this filter may return a non-bool.
+	 * @param string     $css_test_string The style declaration after core removed the functions it allows.
+	 *
+	 * @return bool Whether the CSS in the test string is safe.
+	 */
+	public function allow_color_functions_in_css( $allow_css, string $css_test_string ): bool {
+		if ( $allow_css ) {
+			return true;
+		}
+
+		$without_colors = preg_replace( '/\b(?:rgba?|hsla?)\(\s*(?:[\d.%\s,\/+-]|e(?=[+-]?\d)|deg|turn|rad|grad|none)*\)/i', '', $css_test_string );
+
+		if ( ! is_string( $without_colors ) ) {
+			return false;
+		}
+
+		// Mirrors the final check in core's safecss_filter_attr() so only the color functions are newly allowed.
+		return 0 === preg_match( '%[\\\(&=}]|/\*%', $without_colors );
+	}
+
+	/**
+	 * Sanitizes a gallery caption with wp_kses_post(), keeping color functions in inline styles.
+	 *
+	 * Scoped to this call so core's style check stays strict for every other kses call in the request.
+	 *
+	 * @since TBD
+	 *
+	 * @param string $caption The caption HTML.
+	 *
+	 * @return string The sanitized caption HTML.
+	 */
+	private function sanitize_caption( string $caption ): string {
+		add_filter( 'safecss_filter_attr_allow_css', [ $this, 'allow_color_functions_in_css' ], 10, 2 );
+
+		try {
+			return wp_kses_post( $caption );
+		} finally {
+			remove_filter( 'safecss_filter_attr_allow_css', [ $this, 'allow_color_functions_in_css' ], 10 );
+		}
 	}
 }
 

@@ -1,0 +1,5 @@
+significance: patch
+type: fixed
+entry: Fixed an unwanted yellow background on text-only highlighted captions in
+  the Advanced Gallery block.
+timestamp: 2026-12-10T01:31:02.055Z
