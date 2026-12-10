@@ -196,6 +196,8 @@ class AdvancedGalleryTest extends KadenceBlocksUnit {
 		yield 'slash alpha' => [ 'style' => 'background-color:rgb(0 0 0 / 50%)' ];
 		yield 'uppercase function name' => [ 'style' => 'background-color:RGBA(0, 0, 0, 0)' ];
 		yield 'hsla with percent alpha' => [ 'style' => 'background-color:hsla(120, 50%, 50%, 50%)' ];
+		yield 'exponent notation' => [ 'style' => 'background-color:rgb(1e2 0 0)' ];
+		yield 'signed exponent notation' => [ 'style' => 'background-color:rgb(1.5e-1, 0, 0)' ];
 		yield 'keyword color' => [ 'style' => 'background-color:transparent' ];
 	}
 
@@ -211,6 +213,7 @@ class AdvancedGalleryTest extends KadenceBlocksUnit {
 		yield 'unlisted property' => [ 'style' => 'behavior:rgb(0, 0, 0)' ];
 		yield 'comment after a color function' => [ 'style' => 'color:rgb(0, 0, 0)/**/' ];
 		yield 'backslash escape after a color function' => [ 'style' => 'color:rgb(0, 0, 0)\\28' ];
+		yield 'letter e without digits' => [ 'style' => 'color:rgb(e(0), 0, 0)' ];
 	}
 
 	/**
