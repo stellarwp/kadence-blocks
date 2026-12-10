@@ -1328,7 +1328,7 @@ class Kadence_Blocks_Advancedgallery_Block extends Kadence_Blocks_Abstract_Block
 	/**
 	 * Sanitizes a gallery caption with wp_kses_post(), keeping color functions in inline styles.
 	 *
-	 * The filter comes off in `finally` so an exception can never leave it attached for the rest of the request.
+	 * Scoped to this call so core's style check stays strict for every other kses call in the request.
 	 *
 	 * @since TBD
 	 *

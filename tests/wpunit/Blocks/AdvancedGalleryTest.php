@@ -134,6 +134,56 @@ class AdvancedGalleryTest extends KadenceBlocksUnit {
 	}
 
 	/**
+	 * A caption link and a transparent highlight both survive when the image links to its media.
+	 *
+	 * @return void
+	 */
+	public function testCaptionKeepsLinkAndHighlightWhenLinkedToMedia(): void {
+		$html = $this->render_caption(
+			'<a href="https://example.com/credit">Credit</a> <mark style="background-color:rgba(0, 0, 0, 0)">Someone</mark>',
+			[
+				'linkTo'   => 'media',
+				'lightbox' => 'simple',
+			]
+		);
+
+		$this->assertStringContainsString( 'style="background-color:rgba(0, 0, 0, 0)"', $html );
+		$this->assertStringContainsString( '<a href="https://example.com/credit">Credit</a>', $html );
+	}
+
+	/**
+	 * With the magnific lightbox the caption link is stripped from the figure, and the highlight style is still kept.
+	 *
+	 * @return void
+	 */
+	public function testMagnificCaptionDropsLinkButKeepsHighlight(): void {
+		$html = $this->render_caption(
+			'<a href="https://example.com/credit">Credit</a> <mark style="background-color:rgba(0, 0, 0, 0)">Someone</mark>',
+			[
+				'linkTo'   => 'media',
+				'lightbox' => 'magnific',
+			]
+		);
+
+		$this->assertStringContainsString( 'style="background-color:rgba(0, 0, 0, 0)"', $html );
+		$this->assertStringNotContainsString( 'href="https://example.com/credit"', $html );
+	}
+
+	/**
+	 * An overlay caption style keeps the highlight style the same way the below style does.
+	 *
+	 * @return void
+	 */
+	public function testOverlayCaptionKeepsHighlightStyle(): void {
+		$html = $this->render_caption(
+			'<mark style="background-color:rgba(0, 0, 0, 0)">Credit</mark>',
+			[ 'captionStyle' => 'bottom-hover' ]
+		);
+
+		$this->assertStringContainsString( 'style="background-color:rgba(0, 0, 0, 0)"', $html );
+	}
+
+	/**
 	 * @return Generator
 	 */
 	public function keptCaptionStyleProvider(): Generator {
@@ -143,6 +193,9 @@ class AdvancedGalleryTest extends KadenceBlocksUnit {
 		yield 'rgb' => [ 'style' => 'color:rgb(10, 20, 30)' ];
 		yield 'hsla with units' => [ 'style' => 'background-color:hsla(120deg, 50%, 50%, 0.5)' ];
 		yield 'hsl with negative hue' => [ 'style' => 'background-color:hsl(-120, 50%, 50%)' ];
+		yield 'slash alpha' => [ 'style' => 'background-color:rgb(0 0 0 / 50%)' ];
+		yield 'uppercase function name' => [ 'style' => 'background-color:RGBA(0, 0, 0, 0)' ];
+		yield 'hsla with percent alpha' => [ 'style' => 'background-color:hsla(120, 50%, 50%, 50%)' ];
 		yield 'keyword color' => [ 'style' => 'background-color:transparent' ];
 	}
 
@@ -156,27 +209,33 @@ class AdvancedGalleryTest extends KadenceBlocksUnit {
 		yield 'color function nested in a color function' => [ 'style' => 'color:rgb(rgb(0, 0, 0))' ];
 		yield 'ampersand after a color function' => [ 'style' => 'color:rgb(0, 0, 0) &' ];
 		yield 'unlisted property' => [ 'style' => 'behavior:rgb(0, 0, 0)' ];
+		yield 'comment after a color function' => [ 'style' => 'color:rgb(0, 0, 0)/**/' ];
+		yield 'backslash escape after a color function' => [ 'style' => 'color:rgb(0, 0, 0)\\28' ];
 	}
 
 	/**
 	 * Renders one gallery image with the given caption and returns the markup.
 	 *
-	 * @param string $caption The caption HTML.
+	 * @param string               $caption   The caption HTML.
+	 * @param array<string, mixed> $overrides Block attributes that replace the defaults.
 	 *
 	 * @return string The rendered image markup.
 	 */
-	private function render_caption( string $caption ): string {
+	private function render_caption( string $caption, array $overrides = [] ): string {
 		$image      = [
 			'url'     => 'https://example.com/a.jpg',
 			'id'      => 0,
 			'caption' => $caption,
 		];
-		$attributes = [
-			'uniqueID'     => '9_ag',
-			'type'         => 'masonry',
-			'showCaption'  => true,
-			'captionStyle' => 'below',
-		];
+		$attributes = array_merge(
+			[
+				'uniqueID'     => '9_ag',
+				'type'         => 'masonry',
+				'showCaption'  => true,
+				'captionStyle' => 'below',
+			],
+			$overrides
+		);
 
 		return $this->block->render_gallery_images( $image, $attributes );
 	}
