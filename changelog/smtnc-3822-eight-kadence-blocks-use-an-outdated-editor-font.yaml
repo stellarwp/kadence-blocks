@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Corrected block-level Google fonts not loading in the editor for the Info Box,
+  Tabs, Testimonials, Countdown, Count Up, Progress Bar, Advanced Gallery and
+  Form blocks.
+timestamp: 2026-12-10T01:49:28.707Z
