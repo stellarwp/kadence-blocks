@@ -1315,7 +1315,7 @@ class Kadence_Blocks_Advancedgallery_Block extends Kadence_Blocks_Abstract_Block
 			return true;
 		}
 
-		$without_colors = preg_replace( '/\b(?:rgba?|hsla?)\(\s*(?:[\d.%\s,\/]|deg|turn|rad|grad|none)*\)/i', '', $css_test_string );
+		$without_colors = preg_replace( '/\b(?:rgba?|hsla?)\(\s*(?:[\d.%\s,\/+-]|deg|turn|rad|grad|none)*\)/i', '', $css_test_string );
 
 		if ( ! is_string( $without_colors ) ) {
 			return false;

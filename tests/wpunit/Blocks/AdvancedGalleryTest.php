@@ -142,6 +142,7 @@ class AdvancedGalleryTest extends KadenceBlocksUnit {
 		yield 'semi-transparent rgba' => [ 'style' => 'background-color:rgba(255, 0, 0, 0.5)' ];
 		yield 'rgb' => [ 'style' => 'color:rgb(10, 20, 30)' ];
 		yield 'hsla with units' => [ 'style' => 'background-color:hsla(120deg, 50%, 50%, 0.5)' ];
+		yield 'hsl with negative hue' => [ 'style' => 'background-color:hsl(-120, 50%, 50%)' ];
 		yield 'keyword color' => [ 'style' => 'background-color:transparent' ];
 	}
 
