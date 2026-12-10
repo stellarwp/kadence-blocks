@@ -226,14 +226,28 @@ class KBHeader {
 
 	/**
 	 * Set up header height exports (CSS var + global) and keep them updated on size change.
+	 *
+	 * @since TBD Measures the container the viewport shows, so tablet and mobile no longer export 0px.
 	 */
 	initHeaderHeightExports() {
 		const self = this;
+		this.setActiveSize();
 		this.updateHeaderHeightExports();
 		this._heightObserver = new ResizeObserver(function () {
+			self.setActiveSize();
 			self.updateHeaderHeightExports();
 		});
 		this._heightObserver.observe(this.root);
+
+		/*
+		 * A transparent header's containers are absolutely positioned, so the root keeps the same size.
+		 * Watch the containers too: crossing a breakpoint hides one and shows the other.
+		 */
+		this.root
+			.querySelectorAll('.wp-block-kadence-header-desktop, .wp-block-kadence-header-tablet')
+			.forEach((container) => {
+				this._heightObserver.observe(container);
+			});
 	}
 
 	initAutoTransparentSpacing() {
