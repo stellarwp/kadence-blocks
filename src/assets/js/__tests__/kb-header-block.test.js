@@ -40,16 +40,8 @@ function loadHeader(viewportWidth, heights, dataAttributes = TRANSPARENT_EVERYWH
 
 	const desktop = document.querySelector('.wp-block-kadence-header-desktop');
 	const tablet = document.querySelector('.wp-block-kadence-header-tablet');
-	/**
-	 * Whether a header container is shown at the current window width.
-	 *
-	 * @param {Object} container The header container element.
-	 * @param {string} size      The size the container serves: 'desktop' or 'tablet'.
-	 *
-	 * @since TBD
-	 *
-	 * @return {boolean} True when the container is visible.
-	 */
+
+	/* An inline display set by the script (custom mobile breakpoint) wins over the stylesheet's 1024px breakpoint. */
 	const isShown = (container, size) => {
 		if (container.style.display) {
 			return 'none' !== container.style.display;
@@ -198,6 +190,12 @@ describe('kb-header-block header height export', () => {
 describe('kb-header-block auto transparent spacing', () => {
 	const DESKTOP_ONLY = 'data-transparent="1" data-auto-transparent-spacing="1"';
 
+	/*
+	 * The stylesheet applies the tablet transparent styles from 720px, while the script's tablet
+	 * size starts at 768px; the 750 and 700 cases below sit on either side of 720 inside that gap.
+	 */
+	const DESKTOP_AND_TABLET = 'data-transparent="1" data-transparent-tablet="1" data-auto-transparent-spacing="1"';
+
 	it.each([
 		['desktop', 1280],
 		['tablet', 800],
@@ -239,12 +237,6 @@ describe('kb-header-block auto transparent spacing', () => {
 		expect(onTablet).toBe('');
 		expect(header.padding.value).toBe('var(--kb-header-height)');
 	});
-
-	/*
-	 * The stylesheet applies the tablet transparent styles from 720px, while the script's tablet
-	 * size starts at 768px; 750 and 700 sit on either side of 720 inside that gap.
-	 */
-	const DESKTOP_AND_TABLET = 'data-transparent="1" data-transparent-tablet="1" data-auto-transparent-spacing="1"';
 
 	it('pads the element under a header the stylesheet makes transparent between 720px and 768px', () => {
 		const { padding } = loadHeader(750, { desktop: 48, tablet: 64 }, DESKTOP_AND_TABLET);

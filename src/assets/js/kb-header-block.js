@@ -295,11 +295,14 @@ class KBHeader {
 	}
 
 	/**
-	 * Whether a sticky header set to shrink its middle row can be shrunk at the current scroll position.
+	 * Whether the header may currently be shrunk by scrolling.
+	 *
+	 * Only a scrolled sticky header with Shrink Middle Row changes its own height; any other height
+	 * change at the same size is real and has to be exported.
 	 *
 	 * @since TBD
 	 *
-	 * @return {boolean} True while the header is sticky at the active size, shrinks, and the page is scrolled.
+	 * @return {boolean} True when the header may be shrunk by scrolling.
 	 */
 	canShrinkNow() {
 		return this.shrinkMain && this['sticky' + this.activeSizeCased()] && window.scrollY > 0;
