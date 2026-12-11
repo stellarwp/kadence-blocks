@@ -5,6 +5,7 @@ declare( strict_types=1 );
 namespace Tests\integration\Kadence\ClassicFeatures;
 
 use Codeception\TestCase\WPTestCase;
+use Generator;
 use Kadence_Blocks_Header_Block;
 use Kadence_Blocks_Header_CPT_Controller;
 use Kadence_Blocks_Post_Rest_Controller;
@@ -31,6 +32,71 @@ final class ThemeSettingsTest extends WPTestCase {
 		$this->tester->enable_fse_mode();
 
 		$this->assertSame( 'enable', $this->transparent_postmeta_setting( $post_id ) );
+	}
+
+	/**
+	 * A post set to "Enable" makes the header transparent on every device, even where the header itself is not.
+	 *
+	 * @dataProvider deviceProvider
+	 *
+	 * @param string $size The device size the header is rendered for.
+	 *
+	 * @return void
+	 */
+	public function testClassicPostTransparentEnableAppliesToEveryDevice( string $size ): void {
+		$this->go_to( get_permalink( $this->post_with_transparent_header() ) );
+
+		$this->assertTrue( $this->is_header_transparent( $this->header_attributes( '0', '0', '0' ), $size ) );
+	}
+
+	/**
+	 * In FSE mode, a post set to "Enable" makes the header transparent on every device, even where the header itself is not.
+	 *
+	 * @dataProvider deviceProvider
+	 *
+	 * @param string $size The device size the header is rendered for.
+	 *
+	 * @return void
+	 */
+	public function testFseModePostTransparentEnableAppliesToEveryDevice( string $size ): void {
+		$this->go_to( get_permalink( $this->post_with_transparent_header() ) );
+		$this->tester->enable_fse_mode();
+
+		$this->assertTrue( $this->is_header_transparent( $this->header_attributes( '0', '0', '0' ), $size ) );
+	}
+
+	/**
+	 * A post left on "Default" keeps the header's own transparency for each device.
+	 *
+	 * @dataProvider deviceProvider
+	 *
+	 * @param string $size The device size the header is rendered for.
+	 *
+	 * @return void
+	 */
+	public function testClassicPostTransparentDefaultKeepsTheHeaderSettingPerDevice( string $size ): void {
+		/* Only tablet is transparent, so a value leaking from one device to another shows up. */
+		$by_size = [
+			'desktop' => '0',
+			'tablet'  => '1',
+			'mobile'  => '0',
+		];
+		$this->go_to( get_permalink( self::factory()->post->create() ) );
+
+		$attributes = $this->header_attributes( $by_size['desktop'], $by_size['tablet'], $by_size['mobile'] );
+
+		$this->assertSame( $by_size[ $size ], $this->is_header_transparent( $attributes, $size ) );
+	}
+
+	/**
+	 * The device sizes the header renders transparency for.
+	 *
+	 * @return Generator
+	 */
+	public function deviceProvider(): Generator {
+		yield 'desktop' => [ 'size' => 'desktop' ];
+		yield 'tablet' => [ 'size' => 'tablet' ];
+		yield 'mobile' => [ 'size' => 'mobile' ];
 	}
 
 	public function testClassicLabelsTheCustomizerHeader(): void {
@@ -91,6 +157,40 @@ final class ThemeSettingsTest extends WPTestCase {
 		$method->setAccessible( true );
 
 		return $method->invoke( Kadence_Blocks_Header_Block::get_instance(), [ 'inheritPostTransparent' => true ], $post_id );
+	}
+
+	/**
+	 * Header attributes that follow the post's transparent setting, with the given per-device transparency.
+	 *
+	 * @param string $desktop Whether the header is transparent on desktop, "1" or "0".
+	 * @param string $tablet  Whether the header is transparent on tablet, "1" or "0".
+	 * @param string $mobile  Whether the header is transparent on mobile, "1" or "0".
+	 *
+	 * @return array{isTransparent: string, isTransparentTablet: string, isTransparentMobile: string, inheritPostTransparent: bool, disableTransparentOverrides: array{}}
+	 */
+	private function header_attributes( string $desktop, string $tablet, string $mobile ): array {
+		return [
+			'isTransparent'               => $desktop,
+			'isTransparentTablet'         => $tablet,
+			'isTransparentMobile'         => $mobile,
+			'inheritPostTransparent'      => true,
+			'disableTransparentOverrides' => [],
+		];
+	}
+
+	/**
+	 * Whether the header block renders transparent for a device on the current request.
+	 *
+	 * @param array{isTransparent: string, isTransparentTablet: string, isTransparentMobile: string, inheritPostTransparent: bool, disableTransparentOverrides: array{}} $attributes The header block attributes.
+	 * @param string $size The device size: desktop, tablet or mobile.
+	 *
+	 * @return bool|string The resolved setting: true when a post override forces it, otherwise the header's own value.
+	 */
+	private function is_header_transparent( array $attributes, string $size ) {
+		$method = new ReflectionMethod( Kadence_Blocks_Header_Block::class, 'is_header_transparent' );
+		$method->setAccessible( true );
+
+		return $method->invoke( new Kadence_Blocks_Header_Block(), $attributes, 'header', $size );
 	}
 
 	/**

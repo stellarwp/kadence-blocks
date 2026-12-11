@@ -373,8 +373,11 @@ class Kadence_Blocks_Header_Block extends Kadence_Blocks_Abstract_Block {
 	/**
 	 * Check if the header is transparent.
 	 *
+	 * @since TBD A post set to "Enable" makes the header transparent on tablet and mobile too.
+	 *
 	 * @param array  $header_attributes The block attributes.
-	 * @param string $size The size.
+	 * @param string $unique_id         The header block's unique ID.
+	 * @param string $size              The device size: desktop, tablet or mobile.
 	 * @return bool
 	 */
 	private function is_header_transparent( $header_attributes, $unique_id = 'id', $size = 'desktop' ) {
@@ -392,8 +395,8 @@ class Kadence_Blocks_Header_Block extends Kadence_Blocks_Abstract_Block {
 		if ( $transparent_postmeta_setting === 'enable' ) {
 			$block_settings = [
 				'desktop' => true,
-				'tablet'  => $block_settings['tablet'],
-				'mobile'  => $block_settings['mobile'],
+				'tablet'  => true,
+				'mobile'  => true,
 			];
 		} elseif ( $transparent_postmeta_setting === 'disable' || ! $this->transparent_allowed_on_post_type( $header_attributes ) ) {
 			$block_settings = [
