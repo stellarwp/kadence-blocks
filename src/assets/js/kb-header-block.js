@@ -142,11 +142,19 @@ class KBHeader {
 	exportedSize = null;
 
 	/**
-	 * The size the auto transparent spacing was last applied for, or null when it isn't in use.
+	 * The transparency size the auto transparent spacing was last applied for, or null when it isn't in use.
 	 *
 	 * @since TBD
 	 */
 	autoSpacingSize = null;
+
+	/**
+	 * The viewport widths where the stylesheet's tablet and desktop transparent styles start
+	 * (src/blocks/header/style.scss). They differ from kadenceHeaderConfig.breakPoints, which pick the active size.
+	 *
+	 * @since TBD
+	 */
+	transparencyBreakpoints = { tablet: 720, desktop: 1025 };
 
 	/**
 	 * the wrapper element that holds stickyWrapper's place in the dom.
@@ -271,45 +279,80 @@ class KBHeader {
 	}
 
 	/**
-	 * Re-export the height and re-apply the spacing after the header or one of its containers resizes.
+	 * Re-export the height after the header or one of its containers resizes.
 	 *
-	 * A transparent header only re-exports when the active size changes, so a shrinking sticky
-	 * header doesn't pull the content under it upwards.
+	 * A transparent sticky header that shrinks while scrolled keeps its exported height until the
+	 * active size changes, so the content under it doesn't move up with it.
 	 *
 	 * @since TBD
 	 */
 	onHeaderResize() {
 		this.setActiveSize();
 
-		if (this.activeSize !== this.exportedSize || !this.isActiveSizeTransparent()) {
+		if (this.activeSize !== this.exportedSize || !this.isTransparentAtViewport() || !this.canShrinkNow()) {
 			this.updateHeaderHeightExports();
-		}
-		if (null !== this.autoSpacingSize && this.activeSize !== this.autoSpacingSize) {
-			this.setAutoTransparentSpacing();
 		}
 	}
 
 	/**
-	 * Whether the header is transparent at the active size.
+	 * Whether a sticky header set to shrink its middle row can be shrunk at the current scroll position.
 	 *
 	 * @since TBD
 	 *
-	 * @return {boolean} True when the active size is set to transparent.
+	 * @return {boolean} True while the header is sticky at the active size, shrinks, and the page is scrolled.
 	 */
-	isActiveSizeTransparent() {
-		return this['transparent' + this.activeSizeCased()];
-	}
-
-	initAutoTransparentSpacing() {
-		const self = this;
-
-		this.setAutoTransparentSpacing();
+	canShrinkNow() {
+		return this.shrinkMain && this['sticky' + this.activeSizeCased()] && window.scrollY > 0;
 	}
 
 	/**
-	 * Pad the element under the header by the header height while the active size is transparent.
+	 * The size whose transparent styles the stylesheet applies at the current viewport width.
 	 *
-	 * @since TBD Only pads while the active size is transparent; a header in normal flow already takes its own space.
+	 * @since TBD
+	 *
+	 * @return {string} 'desktop', 'tablet' or 'mobile'.
+	 */
+	transparencySize() {
+		if (window.innerWidth >= this.transparencyBreakpoints.desktop) {
+			return 'desktop';
+		}
+		if (window.innerWidth >= this.transparencyBreakpoints.tablet) {
+			return 'tablet';
+		}
+
+		return 'mobile';
+	}
+
+	/**
+	 * Whether the stylesheet makes the header transparent at the current viewport width.
+	 *
+	 * @since TBD
+	 *
+	 * @return {boolean} True when the header is set to transparent for that size.
+	 */
+	isTransparentAtViewport() {
+		return this['transparent' + this.activeSizeCased(this.transparencySize())];
+	}
+
+	/**
+	 * Apply the auto transparent spacing and keep it in step with the viewport width.
+	 *
+	 * @since TBD Re-applies the spacing on resize, because crossing a transparency breakpoint does not always resize the header.
+	 */
+	initAutoTransparentSpacing() {
+		this.setAutoTransparentSpacing();
+
+		window.addEventListener('resize', () => {
+			if (this.transparencySize() !== this.autoSpacingSize) {
+				this.setAutoTransparentSpacing();
+			}
+		});
+	}
+
+	/**
+	 * Pad the element under the header by the header height while the header is transparent.
+	 *
+	 * @since TBD Only pads while the stylesheet makes the header transparent; a header in normal flow already takes its own space.
 	 */
 	setAutoTransparentSpacing() {
 		// The transparent header collapses to zero height, so the element that sits under it
@@ -328,8 +371,8 @@ class KBHeader {
 			return;
 		}
 
-		elementToApply.style.paddingTop = this.isActiveSizeTransparent() ? 'var(--kb-header-height)' : '';
-		this.autoSpacingSize = this.activeSize;
+		elementToApply.style.paddingTop = this.isTransparentAtViewport() ? 'var(--kb-header-height)' : '';
+		this.autoSpacingSize = this.transparencySize();
 	}
 
 	getHeight() {
