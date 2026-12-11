@@ -135,6 +135,20 @@ class KBHeader {
 	_heightObserver = null;
 
 	/**
+	 * The size whose container height was last exported to --kb-header-height.
+	 *
+	 * @since TBD
+	 */
+	exportedSize = null;
+
+	/**
+	 * The size the auto transparent spacing was last applied for, or null when it isn't in use.
+	 *
+	 * @since TBD
+	 */
+	autoSpacingSize = null;
+
+	/**
 	 * the wrapper element that holds stickyWrapper's place in the dom.
 	 */
 	placeholderWrapper;
@@ -190,9 +204,6 @@ class KBHeader {
 		this.mobileBreakpoint = this.root.dataset?.mobileBreakpoint;
 		this._state = 'CREATED';
 
-		if (this.transparent && this.autoTransparentSpacing) {
-			this.initAutoTransparentSpacing();
-		}
 		if (this.sticky || this.stickyTablet || this.stickyMobile) {
 			this.initStickyHeader();
 		}
@@ -201,6 +212,11 @@ class KBHeader {
 		}
 
 		this.initHeaderHeightExports();
+
+		// After the height exports, so the active size is known when the spacing is decided.
+		if (this.transparent && this.autoTransparentSpacing) {
+			this.initAutoTransparentSpacing();
+		}
 
 		var event = new Event('MOUNTED', {
 			bubbles: true,
@@ -222,6 +238,7 @@ class KBHeader {
 		const height = this.getHeight();
 		document.documentElement.style.setProperty('--kb-header-height', height + 'px');
 		window.kbHeaderHeight = height;
+		this.exportedSize = this.activeSize;
 	}
 
 	/**
@@ -230,12 +247,15 @@ class KBHeader {
 	 * @since TBD Measures the container the viewport shows, so tablet and mobile no longer export 0px.
 	 */
 	initHeaderHeightExports() {
-		const self = this;
-		this.setActiveSize();
-		this.updateHeaderHeightExports();
-		this._heightObserver = new ResizeObserver(function () {
-			self.setActiveSize();
-			self.updateHeaderHeightExports();
+		if (this.mobileBreakpoint && this.mobileBreakpoint !== 0) {
+			// Apply the custom breakpoint's display rules first, so the measured container is the visible one.
+			this.updateMobileBreakpoint();
+		} else {
+			this.setActiveSize();
+			this.updateHeaderHeightExports();
+		}
+		this._heightObserver = new ResizeObserver(() => {
+			this.onHeaderResize();
 		});
 		this._heightObserver.observe(this.root);
 
@@ -250,12 +270,47 @@ class KBHeader {
 			});
 	}
 
+	/**
+	 * Re-export the height and re-apply the spacing after the header or one of its containers resizes.
+	 *
+	 * A transparent header only re-exports when the active size changes, so a shrinking sticky
+	 * header doesn't pull the content under it upwards.
+	 *
+	 * @since TBD
+	 */
+	onHeaderResize() {
+		this.setActiveSize();
+
+		if (this.activeSize !== this.exportedSize || !this.isActiveSizeTransparent()) {
+			this.updateHeaderHeightExports();
+		}
+		if (null !== this.autoSpacingSize && this.activeSize !== this.autoSpacingSize) {
+			this.setAutoTransparentSpacing();
+		}
+	}
+
+	/**
+	 * Whether the header is transparent at the active size.
+	 *
+	 * @since TBD
+	 *
+	 * @return {boolean} True when the active size is set to transparent.
+	 */
+	isActiveSizeTransparent() {
+		return this['transparent' + this.activeSizeCased()];
+	}
+
 	initAutoTransparentSpacing() {
 		const self = this;
 
 		this.setAutoTransparentSpacing();
 	}
 
+	/**
+	 * Pad the element under the header by the header height while the active size is transparent.
+	 *
+	 * @since TBD Only pads while the active size is transparent; a header in normal flow already takes its own space.
+	 */
 	setAutoTransparentSpacing() {
 		// The transparent header collapses to zero height, so the element that sits under it
 		// is the next one in normal flow. When the header is nested (e.g. inside a block-theme
@@ -273,7 +328,8 @@ class KBHeader {
 			return;
 		}
 
-		elementToApply.style.paddingTop = 'var(--kb-header-height)';
+		elementToApply.style.paddingTop = this.isActiveSizeTransparent() ? 'var(--kb-header-height)' : '';
+		this.autoSpacingSize = this.activeSize;
 	}
 
 	getHeight() {
