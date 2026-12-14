@@ -4,7 +4,7 @@ import preventLinkNavigation from '../prevent-link-navigation';
 /**
  * Builds a post card with the same links the Posts block preview renders.
  *
- * @since TBD
+ * @since 3.9.4
  *
  * @return {HTMLElement} The article element, with its click handler attached.
  */
@@ -24,7 +24,7 @@ function renderArticle() {
  *
  * @param {Element} element The element to click.
  *
- * @since TBD
+ * @since 3.9.4
  *
  * @return {boolean} True when the default action was not prevented.
  */

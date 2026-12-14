@@ -4,7 +4,7 @@ Tags: gutenberg, blocks, page builder, editor, gutenberg blocks
 Donate link: https://www.kadencewp.com/about-us/
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 3.9.3
+Stable tag: 3.9.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -168,6 +168,11 @@ Please report security bugs found in the source code of the Kadence Blocks plugi
 Please report security bugs found in the Kadence Blocks plugin's source code through the Patchstack Vulnerability Disclosure Program https://patchstack.com/database/vdp/kadence-blocks. The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
 == Changelog ==
+
+= 3.9.4 =
+Release Date: 14th December 2026
+* Fix: Fixed clicking a featured image in the Posts block loading the WordPress admin inside the editor.
+* Fix: Extended the page-level Transparent Header "Enable" setting for Advanced Headers to tablet and mobile, not just desktop. Fixed "Auto spacing under", which left no room for a transparent header on tablet and mobile.
 
 = 3.9.3 =
 Release Date: 8th December 2026

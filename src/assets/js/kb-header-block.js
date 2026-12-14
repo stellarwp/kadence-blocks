@@ -137,14 +137,14 @@ class KBHeader {
 	/**
 	 * The size whose container height was last exported to --kb-header-height.
 	 *
-	 * @since TBD
+	 * @since 3.9.4
 	 */
 	exportedSize = null;
 
 	/**
 	 * The transparency size the auto transparent spacing was last applied for, or null when it isn't in use.
 	 *
-	 * @since TBD
+	 * @since 3.9.4
 	 */
 	autoSpacingSize = null;
 
@@ -152,7 +152,7 @@ class KBHeader {
 	 * The viewport widths where the stylesheet's tablet and desktop transparent styles start
 	 * (src/blocks/header/style.scss). They differ from kadenceHeaderConfig.breakPoints, which pick the active size.
 	 *
-	 * @since TBD
+	 * @since 3.9.4
 	 */
 	transparencyBreakpoints = { tablet: 720, desktop: 1025 };
 
@@ -252,7 +252,7 @@ class KBHeader {
 	/**
 	 * Set up header height exports (CSS var + global) and keep them updated on size change.
 	 *
-	 * @since TBD Measures the container the viewport shows, so tablet and mobile no longer export 0px.
+	 * @since 3.9.4 Measures the container the viewport shows, so tablet and mobile no longer export 0px.
 	 */
 	initHeaderHeightExports() {
 		if (this.mobileBreakpoint && this.mobileBreakpoint !== 0) {
@@ -284,7 +284,7 @@ class KBHeader {
 	 * A transparent sticky header that shrinks while scrolled keeps its exported height until the
 	 * active size changes, so the content under it doesn't move up with it.
 	 *
-	 * @since TBD
+	 * @since 3.9.4
 	 */
 	onHeaderResize() {
 		this.setActiveSize();
@@ -300,7 +300,7 @@ class KBHeader {
 	 * Only a scrolled sticky header with Shrink Middle Row changes its own height; any other height
 	 * change at the same size is real and has to be exported.
 	 *
-	 * @since TBD
+	 * @since 3.9.4
 	 *
 	 * @return {boolean} True when the header may be shrunk by scrolling.
 	 */
@@ -311,7 +311,7 @@ class KBHeader {
 	/**
 	 * The size whose transparent styles the stylesheet applies at the current viewport width.
 	 *
-	 * @since TBD
+	 * @since 3.9.4
 	 *
 	 * @return {string} 'desktop', 'tablet' or 'mobile'.
 	 */
@@ -329,7 +329,7 @@ class KBHeader {
 	/**
 	 * Whether the stylesheet makes the header transparent at the current viewport width.
 	 *
-	 * @since TBD
+	 * @since 3.9.4
 	 *
 	 * @return {boolean} True when the header is set to transparent for that size.
 	 */
@@ -340,7 +340,7 @@ class KBHeader {
 	/**
 	 * Apply the auto transparent spacing and keep it in step with the viewport width.
 	 *
-	 * @since TBD Re-applies the spacing on resize, because crossing a transparency breakpoint does not always resize the header.
+	 * @since 3.9.4 Re-applies the spacing on resize, because crossing a transparency breakpoint does not always resize the header.
 	 */
 	initAutoTransparentSpacing() {
 		this.setAutoTransparentSpacing();
@@ -355,7 +355,7 @@ class KBHeader {
 	/**
 	 * Pad the element under the header by the header height while the header is transparent.
 	 *
-	 * @since TBD Only pads while the stylesheet makes the header transparent; a header in normal flow already takes its own space.
+	 * @since 3.9.4 Only pads while the stylesheet makes the header transparent; a header in normal flow already takes its own space.
 	 */
 	setAutoTransparentSpacing() {
 		// The transparent header collapses to zero height, so the element that sits under it

@@ -373,7 +373,7 @@ class Kadence_Blocks_Header_Block extends Kadence_Blocks_Abstract_Block {
 	/**
 	 * Check if the header is transparent.
 	 *
-	 * @since TBD A post set to "Enable" makes the header transparent on tablet and mobile too.
+	 * @since 3.9.4 A post set to "Enable" makes the header transparent on tablet and mobile too.
 	 *
 	 * @param array  $header_attributes The block attributes.
 	 * @param string $unique_id         The header block's unique ID.

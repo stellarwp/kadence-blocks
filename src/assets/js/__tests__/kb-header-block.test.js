@@ -26,7 +26,7 @@ let windowListeners;
  * @param {number} heights.tablet  The tablet container height.
  * @param {string} dataAttributes  The header's data attributes.
  *
- * @since TBD
+ * @since 3.9.4
  *
  * @return {Object} The header's desktop and tablet containers, and the padding last applied to the element under it.
  */
@@ -79,7 +79,7 @@ function loadHeader(viewportWidth, heights, dataAttributes = TRANSPARENT_EVERYWH
  * @param {Object} containers.desktop The desktop container.
  * @param {Object} containers.tablet  The tablet container.
  *
- * @since TBD
+ * @since 3.9.4
  *
  * @return {Object} The mocked observer, with the callback the script registered.
  */
@@ -90,7 +90,7 @@ function containerObserver({ desktop, tablet }) {
 /**
  * Read --kb-header-height from the document element, where the front end reads it.
  *
- * @since TBD
+ * @since 3.9.4
  *
  * @return {string} The value of --kb-header-height on the root element.
  */

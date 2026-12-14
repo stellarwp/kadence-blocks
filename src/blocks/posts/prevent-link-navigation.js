@@ -7,7 +7,7 @@
  *
  * @param {Event} event The click event.
  *
- * @since TBD
+ * @since 3.9.4
  *
  * @return {void}
  */
