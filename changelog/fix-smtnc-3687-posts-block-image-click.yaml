@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Fixed clicking a featured image in the Posts block loading the WordPress admin inside the editor.
+timestamp: 2026-12-09T22:00:00.000Z
