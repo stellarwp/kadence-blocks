@@ -135,6 +135,28 @@ class KBHeader {
 	_heightObserver = null;
 
 	/**
+	 * The size whose container height was last exported to --kb-header-height.
+	 *
+	 * @since TBD
+	 */
+	exportedSize = null;
+
+	/**
+	 * The transparency size the auto transparent spacing was last applied for, or null when it isn't in use.
+	 *
+	 * @since TBD
+	 */
+	autoSpacingSize = null;
+
+	/**
+	 * The viewport widths where the stylesheet's tablet and desktop transparent styles start
+	 * (src/blocks/header/style.scss). They differ from kadenceHeaderConfig.breakPoints, which pick the active size.
+	 *
+	 * @since TBD
+	 */
+	transparencyBreakpoints = { tablet: 720, desktop: 1025 };
+
+	/**
 	 * the wrapper element that holds stickyWrapper's place in the dom.
 	 */
 	placeholderWrapper;
@@ -190,9 +212,6 @@ class KBHeader {
 		this.mobileBreakpoint = this.root.dataset?.mobileBreakpoint;
 		this._state = 'CREATED';
 
-		if (this.transparent && this.autoTransparentSpacing) {
-			this.initAutoTransparentSpacing();
-		}
 		if (this.sticky || this.stickyTablet || this.stickyMobile) {
 			this.initStickyHeader();
 		}
@@ -201,6 +220,11 @@ class KBHeader {
 		}
 
 		this.initHeaderHeightExports();
+
+		// After the height exports, so the active size is known when the spacing is decided.
+		if (this.transparent && this.autoTransparentSpacing) {
+			this.initAutoTransparentSpacing();
+		}
 
 		var event = new Event('MOUNTED', {
 			bubbles: true,
@@ -222,26 +246,117 @@ class KBHeader {
 		const height = this.getHeight();
 		document.documentElement.style.setProperty('--kb-header-height', height + 'px');
 		window.kbHeaderHeight = height;
+		this.exportedSize = this.activeSize;
 	}
 
 	/**
 	 * Set up header height exports (CSS var + global) and keep them updated on size change.
+	 *
+	 * @since TBD Measures the container the viewport shows, so tablet and mobile no longer export 0px.
 	 */
 	initHeaderHeightExports() {
-		const self = this;
-		this.updateHeaderHeightExports();
-		this._heightObserver = new ResizeObserver(function () {
-			self.updateHeaderHeightExports();
+		if (this.mobileBreakpoint && this.mobileBreakpoint !== 0) {
+			// Apply the custom breakpoint's display rules first, so the measured container is the visible one.
+			this.updateMobileBreakpoint();
+		} else {
+			this.setActiveSize();
+			this.updateHeaderHeightExports();
+		}
+		this._heightObserver = new ResizeObserver(() => {
+			this.onHeaderResize();
 		});
 		this._heightObserver.observe(this.root);
+
+		/*
+		 * A transparent header's containers are absolutely positioned, so the root keeps the same size.
+		 * Watch the containers too: crossing a breakpoint hides one and shows the other.
+		 */
+		this.root
+			.querySelectorAll('.wp-block-kadence-header-desktop, .wp-block-kadence-header-tablet')
+			.forEach((container) => {
+				this._heightObserver.observe(container);
+			});
 	}
 
+	/**
+	 * Re-export the height after the header or one of its containers resizes.
+	 *
+	 * A transparent sticky header that shrinks while scrolled keeps its exported height until the
+	 * active size changes, so the content under it doesn't move up with it.
+	 *
+	 * @since TBD
+	 */
+	onHeaderResize() {
+		this.setActiveSize();
+
+		if (this.activeSize !== this.exportedSize || !this.isTransparentAtViewport() || !this.canShrinkNow()) {
+			this.updateHeaderHeightExports();
+		}
+	}
+
+	/**
+	 * Whether the header may currently be shrunk by scrolling.
+	 *
+	 * Only a scrolled sticky header with Shrink Middle Row changes its own height; any other height
+	 * change at the same size is real and has to be exported.
+	 *
+	 * @since TBD
+	 *
+	 * @return {boolean} True when the header may be shrunk by scrolling.
+	 */
+	canShrinkNow() {
+		return this.shrinkMain && this['sticky' + this.activeSizeCased()] && window.scrollY > 0;
+	}
+
+	/**
+	 * The size whose transparent styles the stylesheet applies at the current viewport width.
+	 *
+	 * @since TBD
+	 *
+	 * @return {string} 'desktop', 'tablet' or 'mobile'.
+	 */
+	transparencySize() {
+		if (window.innerWidth >= this.transparencyBreakpoints.desktop) {
+			return 'desktop';
+		}
+		if (window.innerWidth >= this.transparencyBreakpoints.tablet) {
+			return 'tablet';
+		}
+
+		return 'mobile';
+	}
+
+	/**
+	 * Whether the stylesheet makes the header transparent at the current viewport width.
+	 *
+	 * @since TBD
+	 *
+	 * @return {boolean} True when the header is set to transparent for that size.
+	 */
+	isTransparentAtViewport() {
+		return this['transparent' + this.activeSizeCased(this.transparencySize())];
+	}
+
+	/**
+	 * Apply the auto transparent spacing and keep it in step with the viewport width.
+	 *
+	 * @since TBD Re-applies the spacing on resize, because crossing a transparency breakpoint does not always resize the header.
+	 */
 	initAutoTransparentSpacing() {
-		const self = this;
-
 		this.setAutoTransparentSpacing();
+
+		window.addEventListener('resize', () => {
+			if (this.transparencySize() !== this.autoSpacingSize) {
+				this.setAutoTransparentSpacing();
+			}
+		});
 	}
 
+	/**
+	 * Pad the element under the header by the header height while the header is transparent.
+	 *
+	 * @since TBD Only pads while the stylesheet makes the header transparent; a header in normal flow already takes its own space.
+	 */
 	setAutoTransparentSpacing() {
 		// The transparent header collapses to zero height, so the element that sits under it
 		// is the next one in normal flow. When the header is nested (e.g. inside a block-theme
@@ -259,7 +374,8 @@ class KBHeader {
 			return;
 		}
 
-		elementToApply.style.paddingTop = 'var(--kb-header-height)';
+		elementToApply.style.paddingTop = this.isTransparentAtViewport() ? 'var(--kb-header-height)' : '';
+		this.autoSpacingSize = this.transparencySize();
 	}
 
 	getHeight() {

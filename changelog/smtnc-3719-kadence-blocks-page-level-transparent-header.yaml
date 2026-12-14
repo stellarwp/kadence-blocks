@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Extended the page-level Transparent Header "Enable" setting for Advanced
+  Headers to tablet and mobile, not just desktop. Fixed "Auto spacing under",
+  which left no room for a transparent header on tablet and mobile.
+timestamp: 2026-12-08T08:34:52.344Z
