@@ -32,7 +32,7 @@ jobs:
     if: startsWith(github.ref, 'refs/heads/release/')
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install pup
         run: composer run pup
@@ -41,7 +41,7 @@ jobs:
         run: php bin/pup.phar replace-tbd ${{ inputs.version }}
 
       - name: Open PR with replacements
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6
         with:
           token: ${{ secrets.GH_BOT_TOKEN }}
           base: ${{ github.ref_name }}
