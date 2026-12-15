@@ -1,4 +1,5 @@
 name: Generate Zip Workflow
+# cspell:ignore esac
 on:
     pull_request:
     workflow_dispatch:

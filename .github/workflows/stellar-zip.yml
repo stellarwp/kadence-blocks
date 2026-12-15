@@ -1,4 +1,5 @@
 name: Generate Zip
+# cspell:ignore urlencode
 
 on:
   workflow_call:
