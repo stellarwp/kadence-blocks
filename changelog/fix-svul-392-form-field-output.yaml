@@ -1,0 +1,5 @@
+significance: patch
+type: security
+entry: Added additional escaping to field labels and descriptions in the
+  Advanced Form block.
+timestamp: 2026-12-15T00:59:40.143Z

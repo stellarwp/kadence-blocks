@@ -119,9 +119,10 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	 * @return void
 	 */
 	public function field_label( $attributes ) {
-		$html = '';
-		if ( ! empty( $this->get_label( $attributes ) ) && ( ! isset( $attributes['showLabel'] ) || ( isset( $attributes['showLabel'] ) && $attributes['showLabel'] ) ) ) {
-			$html .= '<label class="' . self::LABEL_CLASS_NAME . '" for="' . esc_attr( $this->field_id( $attributes ) ) . '">' . $this->get_label( $attributes );
+		$html  = '';
+		$label = wp_kses_post( $this->get_label( $attributes ) );
+		if ( '' !== $label && ( ! isset( $attributes['showLabel'] ) || ( isset( $attributes['showLabel'] ) && $attributes['showLabel'] ) ) ) {
+			$html .= '<label class="' . self::LABEL_CLASS_NAME . '" for="' . esc_attr( $this->field_id( $attributes ) ) . '">' . $label;
 
 			if ( ! empty( $attributes['required'] ) && $attributes['required'] ) {
 				$html .= '<span class="' . self::REQUIRED_CLASS_NAME . '">*</span>';
@@ -139,17 +140,18 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	 * @return void
 	 */
 	public function field_legend( $attributes ) {
-		$html = '';
-		if ( ! empty( $this->get_label( $attributes ) ) && ( ! isset( $attributes['showLabel'] ) || ( isset( $attributes['showLabel'] ) && $attributes['showLabel'] ) ) ) {
-			$html .= '<legend class="' . self::LABEL_CLASS_NAME . '">' . $this->get_label( $attributes );
+		$html  = '';
+		$label = wp_kses_post( $this->get_label( $attributes ) );
+		if ( '' !== $label && ( ! isset( $attributes['showLabel'] ) || ( isset( $attributes['showLabel'] ) && $attributes['showLabel'] ) ) ) {
+			$html .= '<legend class="' . self::LABEL_CLASS_NAME . '">' . $label;
 
 			if ( ! empty( $attributes['required'] ) && $attributes['required'] ) {
 				$html .= '<span class="' . self::REQUIRED_CLASS_NAME . '">*</span>';
 			}
 
 			$html .= '</legend>';
-		} elseif ( ! empty( $this->get_label( $attributes ) ) ) {
-			$html .= '<legend class="screen-reader-text">' . $this->get_label( $attributes ) . '</legend>';
+		} elseif ( '' !== $label ) {
+			$html .= '<legend class="screen-reader-text">' . $label . '</legend>';
 		}
 		return $html;
 	}
@@ -200,7 +202,7 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 
 		if ( ! empty( $attributes['ariaDescription'] ) ) {
 			$form_id = ! empty( $attributes['formID'] ) ? $attributes['formID'] : '';
-			return '<span id="aria-describe' . esc_attr( $form_id ) . esc_attr( $attributes['uniqueID'] ) . '" class="kb-form-aria-describe screen-reader-text">' . $attributes['ariaDescription'] . '</span>';
+			return '<span id="aria-describe' . esc_attr( $form_id ) . esc_attr( $attributes['uniqueID'] ) . '" class="kb-form-aria-describe screen-reader-text">' . esc_html( $attributes['ariaDescription'] ) . '</span>';
 		}
 
 		return '';
