@@ -1,3 +1,4 @@
+# cSpell:ignore phpcompatibility
 name: PHP Compatibility (new)
 
 on:
