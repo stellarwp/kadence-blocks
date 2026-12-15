@@ -13,13 +13,13 @@ name: Release
 #
 # Run it locally: you cannot, it pushes to master and publishes a release. Start it by hand on
 # the release branch, as the dashboard does:
-# `gh workflow run release.yml --ref release/M26.jigglypuff -f branch=release/M26.jigglypuff -f version=3.9.5`.
+# `gh workflow run release.yml --ref release/M26.example -f branch=release/M26.example -f version=3.9.5`.
 
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'Release branch to merge, e.g. release/M26.jigglypuff'
+        description: 'Release branch to merge, e.g. release/M26.example'
         required: true
         type: string
       version:
@@ -28,7 +28,7 @@ on:
         type: string
       # The dashboard never sends this input, so its runs always use the default.
       runs-on:
-        description: 'Runner label, e.g. blacksmith-4vcpu-ubuntu-2404'
+        description: 'Runner label, e.g. a Blacksmith runner label'
         required: false
         type: string
         default: ubuntu-latest
@@ -70,7 +70,7 @@ jobs:
         with:
           branch: ${{ inputs.branch }}
           # The commit the run was started on: a push to the branch after that is refused rather than
-          # merged unreviewed.
+          # merged without review.
           head: ${{ github.sha }}
           version: ${{ inputs.version }}
           base-branch: master

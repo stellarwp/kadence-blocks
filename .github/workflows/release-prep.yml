@@ -12,13 +12,13 @@ name: Release Prep
 # and `version` refuses a workflow that requires more.
 #
 # Run it locally: you cannot, it commits to a branch. Start it by hand with
-# `gh workflow run release-prep.yml -f branch=release/M26.jigglypuff -f version=4.17.0`.
+# `gh workflow run release-prep.yml -f branch=release/M26.example -f version=4.17.0`.
 
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'Release branch to prepare and commit to, e.g. release/M26.jigglypuff'
+        description: 'Release branch to prepare and commit to, e.g. release/M26.example'
         required: true
         type: string
       version:
@@ -33,7 +33,7 @@ on:
       # The dashboard and the packaging bot never send this input, so their runs always use the
       # default. This repository runs on GitHub-hosted runners, so the default is ubuntu-latest.
       runs-on:
-        description: 'Runner label, e.g. blacksmith-2vcpu-ubuntu-2404'
+        description: 'Runner label, e.g. a Blacksmith runner label'
         required: false
         type: string
         default: ubuntu-latest
