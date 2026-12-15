@@ -79,14 +79,14 @@ jobs:
 
       # The merged commit, the one the release is published at: build and deploy from it, so the
       # release below is published only once the build exists, with it attached.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ steps.merge.outputs.base-sha }}
           persist-credentials: false
 
       # The same toolchain stellar-zip.yml sets up for the RC build: the @kadence/* package build
       # needs Node, the .puprc build runs `bun install` / `bun run build`, and pup runs on PHP.
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .nvmrc
           registry-url: 'https://npm.pkg.github.com'

@@ -47,10 +47,10 @@ jobs:
         name: WP ${{ matrix.wordpress }} / PHP ${{ matrix.php }}
         steps:
             - name: Checkout the repository
-              uses: actions/checkout@v6
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
             - name: Checkout slic
-              uses: actions/checkout@v6
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
               with:
                   repository: stellarwp/slic
                   ref: main
@@ -58,11 +58,11 @@ jobs:
                   fetch-depth: 1
 
             - name: Set up Node
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
               with:
                   node-version-file: .nvmrc
 
-            - uses: oven-sh/setup-bun@v2
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
               with:
                   bun-version: latest
 
@@ -132,7 +132,7 @@ jobs:
 
             - name: Upload codeception output
               if: ${{ failure() }}
-              uses: actions/upload-artifact@v6
+              uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
               with:
                   name: '${{ matrix.test }}-${{ matrix.php }}-${{ matrix.wordpress }}-output'
                   path: './tests/_output'
@@ -147,10 +147,10 @@ jobs:
         name: Integration (Kadence theme ${{ inputs.kadence_theme_git_ref || vars.KADENCE_THEME_GIT_REF || 'master' }})
         steps:
             - name: Checkout the repository
-              uses: actions/checkout@v6
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
             - name: Checkout slic
-              uses: actions/checkout@v6
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
               with:
                   repository: stellarwp/slic
                   ref: main
@@ -160,7 +160,7 @@ jobs:
             # The theme repository is private, so it is checked out with the bot token here;
             # dev_scripts/integration-theme.sh then reuses the checkout and only builds and links it.
             - name: Checkout the Kadence theme
-              uses: actions/checkout@v6
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
               with:
                   repository: stellarwp/kadence
                   ref: ${{ env.KADENCE_THEME_GIT_REF }}
@@ -168,11 +168,11 @@ jobs:
                   fetch-depth: 1
                   token: ${{ secrets.GH_BOT_TOKEN }}
 
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
               with:
                   node-version-file: '.nvmrc'
 
-            - uses: oven-sh/setup-bun@v2
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
               with:
                   bun-version: latest
 
@@ -240,7 +240,7 @@ jobs:
 
             - name: Upload codeception output
               if: ${{ failure() }}
-              uses: actions/upload-artifact@v6
+              uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
               with:
                   name: 'integration-output'
                   path: './tests/_output'

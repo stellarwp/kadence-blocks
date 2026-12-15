@@ -99,7 +99,7 @@ jobs:
       # ------------------------------------------------------------------------------
       # Checkout the repo.
       # ------------------------------------------------------------------------------
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.ref }}
           token: ${{ secrets.GH_BOT_TOKEN }}
@@ -110,7 +110,7 @@ jobs:
       # ------------------------------------------------------------------------------
       - name: Find or create comment
         if: github.event_name == 'pull_request'
-        uses: peter-evans/find-comment@v3
+        uses: peter-evans/find-comment@3eae4d37986fb5a8592848f6a574fdf654e61f9e # v3
         id: find_comment
         with:
           issue-number: ${{ github.event.pull_request.number }}
@@ -130,7 +130,7 @@ jobs:
 
       - name: Create or update initial status comment
         if: github.event_name == 'pull_request'
-        uses: peter-evans/create-or-update-comment@v4
+        uses: peter-evans/create-or-update-comment@71345be0265236311c031f5c7866368bd1eff043 # v4
         with:
           comment-id: ${{ steps.find_comment.outputs.comment-id }}
           issue-number: ${{ github.event.pull_request.number }}
@@ -145,7 +145,7 @@ jobs:
       # ------------------------------------------------------------------------------
       # Setup Node (still required: the @kadence/* package build loop uses npm).
       # ------------------------------------------------------------------------------
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: ${{ hashFiles('.nvmrc') != '' && '.nvmrc' || '' }}
           registry-url: 'https://npm.pkg.github.com'
@@ -153,7 +153,7 @@ jobs:
       # ------------------------------------------------------------------------------
       # Setup Bun (the .puprc build runs `bun install` / `bun run build`).
       # ------------------------------------------------------------------------------
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
 
@@ -161,7 +161,7 @@ jobs:
       # Setup PHP.
       # ------------------------------------------------------------------------------
       - name: Configure PHP environment
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ inputs.php_version }}
           extensions: mbstring, intl
@@ -214,7 +214,7 @@ jobs:
         id: get_composer_cache_dir
         run: |
           echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: steps.s3_zip_exists.outcome != 'success'
         id: composer_cache
         with:
@@ -327,7 +327,7 @@ jobs:
 
       - name: Find existing comment
         if: github.event_name == 'pull_request'
-        uses: peter-evans/find-comment@v3
+        uses: peter-evans/find-comment@3eae4d37986fb5a8592848f6a574fdf654e61f9e # v3
         id: find_comment_two
         with:
           issue-number: ${{ github.event.pull_request.number }}
@@ -347,7 +347,7 @@ jobs:
 
       - name: Update PR comment
         if: github.event_name == 'pull_request'
-        uses: peter-evans/create-or-update-comment@v4
+        uses: peter-evans/create-or-update-comment@71345be0265236311c031f5c7866368bd1eff043 # v4
         with:
           comment-id: ${{ steps.find_comment_two.outputs.comment-id }}
           issue-number: ${{ github.event.pull_request.number }}
@@ -383,7 +383,7 @@ jobs:
       # ------------------------------------------------------------------------------
       - name: Upload plugin artifact
         if: steps.pup_package.outcome == 'success' && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           path: ${{ steps.pup_package.outputs.zip-path }}
           # The zip as pup made it, not zipped again on download; the artifact is named after the file.
