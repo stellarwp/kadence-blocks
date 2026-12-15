@@ -52,18 +52,18 @@ jobs:
       # This is just like cloning a repository except it only checks out the specific commit
       # the job is executed for. In our case here, the commit that the release is attached to.
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Configure Composer token
         run: composer config -g github-oauth.github.com ${{ secrets.GH_BOT_TOKEN }}
 
       - name: Set up Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .nvmrc
 
       - name: Install Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
 
@@ -87,7 +87,7 @@ jobs:
         id: deploy
 
         # The use statement lets us pull in the work done by 10up to deploy the plugin to the WordPress repository.
-        uses: 10up/action-wordpress-plugin-deploy@stable
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
 
         # Steps can also provide arguments, so this configures 10up's action to also generate a zip file.
         with:
@@ -105,7 +105,7 @@ jobs:
       # After the deploy, we also want to create a zip and upload it to the release on Github. We don't want
       # users to have to go to the repository to find our plugin :).
       - name: Upload release asset
-        uses: actions/upload-release-asset@v1
+        uses: actions/upload-release-asset@e8f9f06c4b078e705bd2ea027f0926603fc9b4d5 # v1
         env:
           # Note, this is an exception to action secrets: GH_TOKEN is always available and provides access to
           # the current repository this action runs in.
@@ -125,7 +125,7 @@ jobs:
           asset_content_type: application/zip
 
       - name: Send Slack notification
-        uses: slackapi/slack-github-action@v1.27.0
+        uses: slackapi/slack-github-action@37ebaef184d7626c5f204ab8d3baff4262dd30f0 # v1.27.0
         with:
           # For posting a rich message using Block Kit
           payload: |

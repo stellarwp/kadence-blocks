@@ -10,9 +10,9 @@ jobs:
     php-compatibility:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-            - uses: pantheon-systems/phpcompatibility-action@v1
+            - uses: pantheon-systems/phpcompatibility-action@6bcfb79e78f644a471e856a1e92e14148a8e4017 # v1
               with:
                   test-versions: 7.4-
                   paths: |

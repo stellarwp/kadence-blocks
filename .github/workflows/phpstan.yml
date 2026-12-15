@@ -13,13 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0 # fetch all history.
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '7.4'
           coverage: none
@@ -30,7 +30,7 @@ jobs:
 
       - name: Cache Dependencies
         id: deps-cache
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
             vendor
@@ -45,7 +45,7 @@ jobs:
         run: composer install --no-progress --no-interaction --ignore-platform-reqs
 
       - name: Restore PHPStan cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: phpstan-cache
           key: v1-phpstan-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}
@@ -58,7 +58,7 @@ jobs:
         run: composer phpstan
 
       - name: Save PHPStan cache
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         if: ${{ !cancelled() }}
         with:
           path: phpstan-cache
