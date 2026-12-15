@@ -93,7 +93,7 @@ class AdvancedFormFieldOutputTest extends KadenceBlocksTestCase {
 	}
 
 	/**
-	 * The Accept and radio descriptions and the select options keep their formatting only.
+	 * The Accept and radio descriptions and the choice options keep their formatting only.
 	 *
 	 * @dataProvider descriptionFieldProvider
 	 *
@@ -152,7 +152,7 @@ class AdvancedFormFieldOutputTest extends KadenceBlocksTestCase {
 	}
 
 	/**
-	 * Fields with a description or select options.
+	 * Fields with a description or choice options.
 	 *
 	 * @return Generator
 	 */
@@ -182,6 +182,14 @@ class AdvancedFormFieldOutputTest extends KadenceBlocksTestCase {
 		];
 		yield 'select options' => [
 			'field_class' => Kadence_Blocks_Select_Block::class,
+			'attributes'  => [ 'options' => $options ],
+		];
+		yield 'radio options' => [
+			'field_class' => Kadence_Blocks_Radio_Block::class,
+			'attributes'  => [ 'options' => $options ],
+		];
+		yield 'checkbox options' => [
+			'field_class' => Kadence_Blocks_Checkbox_Block::class,
 			'attributes'  => [ 'options' => $options ],
 		];
 	}

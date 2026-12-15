@@ -100,7 +100,7 @@ class Kadence_Blocks_Radio_Block extends Kadence_Blocks_Advanced_Form_Input_Bloc
 			$inner_content .= '<div class="kb-radio-check-item">';
 			$inner_content .= '<input class="kb-radio-style" type="radio" ' . $this->aria_described_by( $attributes ) . ' id="' . esc_attr( $id ) . '" name="' . esc_attr( $this->field_name( $attributes ) ) . '" ' . ( $is_checked ? 'checked' : '' ) . ' value="' . esc_attr( $option_value ) . '">';
 
-			$inner_content .= '<label for="' . esc_attr( $id ) . '">' . $option['label'] . '</label>';
+			$inner_content .= '<label for="' . esc_attr( $id ) . '">' . wp_kses_post( $option['label'] ) . '</label>';
 
 			$description    = [
 				'uniqueID' => $id,
