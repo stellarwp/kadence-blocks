@@ -15,12 +15,37 @@ on:
                 options:
                     - 'yes'
                     - 'no'
+            prerelease:
+                description: 'Label of a QA build (production: no). dev names it -dev-<timestamp>-<hash>'
+                default: 'dev'
+                required: false
+                type: choice
+                options:
+                    - dev
+                    - alpha
+                    - beta
+                    - rc
+            sequence:
+                description: 'Number of a QA build numbered by hand, e.g. 2 for -rc-2. Empty uses the commit timestamp and hash'
+                default: ''
+                required: false
+                type: string
+            expected_version:
+                description: 'When set, the version the files have to hold; a different one fails with VERSION_MISMATCH'
+                default: ''
+                required: false
+                type: string
             slack_channel:
                 description: 'Slack channel ID to post to'
                 required: false
             slack_thread:
                 description: 'Slack thread to post to'
                 required: false
+
+# The release dashboard dispatches this workflow with `ref`, `production` and, for its RC build,
+# `prerelease: rc` and `expected_version`; the packaging bot sends `ref` and `production`. The build
+# itself lives in stellar-zip.yml, which this file calls. The pull_request trigger stays: it posts the
+# zip and Playground links on the PR.
 
 # No token access by default. The zip job below grants itself what it needs; set_vars only writes
 # to $GITHUB_OUTPUT and never touches the API, so it gets nothing.
@@ -32,6 +57,9 @@ jobs:
         outputs:
             ref: ${{ steps.set_var.outputs.ref }}
             production: ${{ steps.set_var.outputs.production }}
+            prerelease: ${{ steps.set_var.outputs.prerelease }}
+            sequence: ${{ steps.set_var.outputs.sequence }}
+            expected_version: ${{ steps.set_var.outputs.expected_version }}
             slack_channel: ${{ steps.set_var.outputs.slack_channel }}
             slack_thread: ${{ steps.set_var.outputs.slack_thread }}
         steps:
@@ -46,6 +74,9 @@ jobs:
               run: |
                   echo "JOB_REF=${{ github.event.inputs.ref }}" >> $GITHUB_ENV
                   echo "JOB_PRODUCTION=${{ github.event.inputs.production }}" >> $GITHUB_ENV
+                  echo "JOB_PRERELEASE=${{ github.event.inputs.prerelease }}" >> $GITHUB_ENV
+                  echo "JOB_SEQUENCE=${{ github.event.inputs.sequence }}" >> $GITHUB_ENV
+                  echo "JOB_EXPECTED_VERSION=${{ github.event.inputs.expected_version }}" >> $GITHUB_ENV
                   echo "JOB_SLACK_CHANNEL=${{ github.event.inputs.slack_channel }}" >> $GITHUB_ENV
                   echo "JOB_SLACK_THREAD=${{ github.event.inputs.slack_thread }}" >> $GITHUB_ENV
 
@@ -54,6 +85,9 @@ jobs:
               run: |
                   echo "ref=${{ env.JOB_REF }}" >> $GITHUB_OUTPUT
                   echo "production=${{ env.JOB_PRODUCTION }}" >> $GITHUB_OUTPUT
+                  echo "prerelease=${{ env.JOB_PRERELEASE || 'dev' }}" >> $GITHUB_OUTPUT
+                  echo "sequence=${{ env.JOB_SEQUENCE }}" >> $GITHUB_OUTPUT
+                  echo "expected_version=${{ env.JOB_EXPECTED_VERSION }}" >> $GITHUB_OUTPUT
                   echo "slack_channel=${{ env.JOB_SLACK_CHANNEL }}" >> $GITHUB_OUTPUT
                   echo "slack_thread=${{ env.JOB_SLACK_THREAD }}" >> $GITHUB_OUTPUT
 
@@ -70,6 +104,9 @@ jobs:
         with:
             ref: ${{ needs.set_vars.outputs.ref }}
             production: ${{ needs.set_vars.outputs.production }}
+            prerelease: ${{ needs.set_vars.outputs.prerelease }}
+            sequence: ${{ needs.set_vars.outputs.sequence }}
+            expected_version: ${{ needs.set_vars.outputs.expected_version }}
             slack_channel: ${{ needs.set_vars.outputs.slack_channel }}
             slack_thread: ${{ needs.set_vars.outputs.slack_thread }}
         secrets:

@@ -1,0 +1,72 @@
+name: Release Prep
+
+# Prepares a release branch: bumps the version, replaces the @since TBD tags and writes the
+# changelog, then commits that to the branch through the GitHub API. No pull request is opened, so the
+# change is reviewed wherever the release is.
+#
+# A file to copy into .github/workflows/ of a plugin repository, not a workflow to call. The
+# repository needs a .puprc and a changelogger config first; see the release-prep action's README.
+#
+# The inputs are the interface a release tool dispatches: `branch` and `version`, and an
+# optional `date` for runs started by hand. Keep `date` optional: a tool that sends only `branch`
+# and `version` refuses a workflow that requires more.
+#
+# Run it locally: you cannot, it commits to a branch. Start it by hand with
+# `gh workflow run release-prep.yml -f branch=release/M26.jigglypuff -f version=4.17.0`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Release branch to prepare and commit to, e.g. release/M26.jigglypuff'
+        required: true
+        type: string
+      version:
+        description: 'Version to write, e.g. 4.17.0'
+        required: true
+        type: string
+      date:
+        description: 'Changelog date (YYYY-MM-DD). Empty or "today" writes today, in UTC'
+        required: false
+        type: string
+        default: ''
+      # The dashboard and the packaging bot never send this input, so their runs always use the
+      # default. This repository runs on GitHub-hosted runners, so the default is ubuntu-latest.
+      runs-on:
+        description: 'Runner label, e.g. blacksmith-2vcpu-ubuntu-2404'
+        required: false
+        type: string
+        default: ubuntu-latest
+
+# Two preparations of the same branch would both commit on top of the same checkout, and the second
+# commit would be refused as not a fast-forward. One group per branch makes the second wait for the first.
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.branch }}
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    # pup runs on PHP, which the Ubuntu 24.04 image ships. Keep the runner on that image.
+    runs-on: ${{ inputs.runs-on }}
+    permissions:
+      contents: write # the action commits the preparation to the branch
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.branch }}
+          # The action commits through the API with the token it is given, so the checkout keeps
+          # no credentials in .git/config for a later step to find.
+          persist-credentials: false
+
+      # The changelog is written with the custom strategy in dev_scripts/lib/changelog-strategy.js
+      # (see package.json), a plain JavaScript file loaded from this checkout: nothing to build first.
+
+      # The action prepares a release/…, hotfix/… or bucket/… branch only; a repository that names
+      # them differently passes its own list as `branch-prefixes`, a JSON array in a string.
+      - uses: stellarwp/plugin-toolbox/.github/actions/release-prep@d0c4cdaa07537c2f969098ba17cd9bde1a61019a # plugin-toolbox main, no v1 tag yet
+        with:
+          branch: ${{ inputs.branch }}
+          version: ${{ inputs.version }}
+          date: ${{ inputs.date }}
