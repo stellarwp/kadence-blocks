@@ -93,7 +93,10 @@ jobs:
                   [[ "$expected_version" =~ ^[0-9.]*$ ]] || fail "expected_version must be digits and dots only"
                   [[ "$slack_channel" =~ ^[A-Za-z0-9]*$ ]] || fail "slack_channel must be a Slack ID"
                   [[ "$slack_thread" =~ ^[0-9.]*$ ]] || fail "slack_thread must be a Slack timestamp"
-                  [[ "$ref" =~ ^[A-Za-z0-9._/@+-]+$ ]] || fail "ref holds characters a git ref does not"
+                  # Git's own rules for a ref name decide what a branch, tag or commit hash may hold, so a
+                  # name such as feature/qa(test) still works. A leading dash is refused as well: the name
+                  # is later handed to git as an argument.
+                  [[ "$ref" != -* ]] && git check-ref-format "refs/heads/$ref" || fail "ref is not a valid git ref name"
 
                   {
                       printf 'ref=%s\n' "$ref"
