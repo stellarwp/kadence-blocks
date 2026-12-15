@@ -63,33 +63,46 @@ jobs:
             slack_channel: ${{ steps.set_var.outputs.slack_channel }}
             slack_thread: ${{ steps.set_var.outputs.slack_thread }}
         steps:
-            - name: Prepare job variables
-              if: github.event_name == 'pull_request'
-              run: |
-                  echo "JOB_REF=${{ github.event.pull_request.head.ref }}" >> $GITHUB_ENV
-                  echo "JOB_PRODUCTION=no" >> $GITHUB_ENV  # Default production to 'no'
-
-            - name: If a workflow_dispatch, set ref based on input
-              if: github.event_name == 'workflow_dispatch'
-              run: |
-                  echo "JOB_REF=${{ github.event.inputs.ref }}" >> $GITHUB_ENV
-                  echo "JOB_PRODUCTION=${{ github.event.inputs.production }}" >> $GITHUB_ENV
-                  echo "JOB_PRERELEASE=${{ github.event.inputs.prerelease }}" >> $GITHUB_ENV
-                  echo "JOB_SEQUENCE=${{ github.event.inputs.sequence }}" >> $GITHUB_ENV
-                  echo "JOB_EXPECTED_VERSION=${{ github.event.inputs.expected_version }}" >> $GITHUB_ENV
-                  echo "JOB_SLACK_CHANNEL=${{ github.event.inputs.slack_channel }}" >> $GITHUB_ENV
-                  echo "JOB_SLACK_THREAD=${{ github.event.inputs.slack_thread }}" >> $GITHUB_ENV
-
-            - name: Set ref github workflow output
+            # Dispatch inputs and the PR branch name are free text. They reach the shell through `env:`,
+            # never through `${{ }}` inside `run:`, and are checked before they become outputs.
+            - name: Set job variables
               id: set_var
+              env:
+                  EVENT_NAME: ${{ github.event_name }}
+                  PR_REF: ${{ github.event.pull_request.head.ref }}
+                  IN_REF: ${{ github.event.inputs.ref }}
+                  IN_PRODUCTION: ${{ github.event.inputs.production }}
+                  IN_PRERELEASE: ${{ github.event.inputs.prerelease }}
+                  IN_SEQUENCE: ${{ github.event.inputs.sequence }}
+                  IN_EXPECTED_VERSION: ${{ github.event.inputs.expected_version }}
+                  IN_SLACK_CHANNEL: ${{ github.event.inputs.slack_channel }}
+                  IN_SLACK_THREAD: ${{ github.event.inputs.slack_thread }}
               run: |
-                  echo "ref=${{ env.JOB_REF }}" >> $GITHUB_OUTPUT
-                  echo "production=${{ env.JOB_PRODUCTION }}" >> $GITHUB_OUTPUT
-                  echo "prerelease=${{ env.JOB_PRERELEASE || 'dev' }}" >> $GITHUB_OUTPUT
-                  echo "sequence=${{ env.JOB_SEQUENCE }}" >> $GITHUB_OUTPUT
-                  echo "expected_version=${{ env.JOB_EXPECTED_VERSION }}" >> $GITHUB_OUTPUT
-                  echo "slack_channel=${{ env.JOB_SLACK_CHANNEL }}" >> $GITHUB_OUTPUT
-                  echo "slack_thread=${{ env.JOB_SLACK_THREAD }}" >> $GITHUB_OUTPUT
+                  if [ "$EVENT_NAME" = "pull_request" ]; then
+                      ref="$PR_REF"; production="no"; prerelease="dev"; sequence=""; expected_version=""; slack_channel=""; slack_thread=""
+                  else
+                      ref="$IN_REF"; production="$IN_PRODUCTION"; prerelease="${IN_PRERELEASE:-dev}"; sequence="$IN_SEQUENCE"
+                      expected_version="$IN_EXPECTED_VERSION"; slack_channel="$IN_SLACK_CHANNEL"; slack_thread="$IN_SLACK_THREAD"
+                  fi
+
+                  fail() { echo "::error::$1"; exit 1; }
+                  case "$production" in yes|no) ;; *) fail "production must be yes or no" ;; esac
+                  case "$prerelease" in dev|alpha|beta|rc) ;; *) fail "prerelease must be dev, alpha, beta or rc" ;; esac
+                  [[ "$sequence" =~ ^[0-9]*$ ]] || fail "sequence must be digits only"
+                  [[ "$expected_version" =~ ^[0-9.]*$ ]] || fail "expected_version must be digits and dots only"
+                  [[ "$slack_channel" =~ ^[A-Za-z0-9]*$ ]] || fail "slack_channel must be a Slack ID"
+                  [[ "$slack_thread" =~ ^[0-9.]*$ ]] || fail "slack_thread must be a Slack timestamp"
+                  [[ "$ref" =~ ^[A-Za-z0-9._/@+-]+$ ]] || fail "ref holds characters a git ref does not"
+
+                  {
+                      printf 'ref=%s\n' "$ref"
+                      printf 'production=%s\n' "$production"
+                      printf 'prerelease=%s\n' "$prerelease"
+                      printf 'sequence=%s\n' "$sequence"
+                      printf 'expected_version=%s\n' "$expected_version"
+                      printf 'slack_channel=%s\n' "$slack_channel"
+                      printf 'slack_thread=%s\n' "$slack_thread"
+                  } >> "$GITHUB_OUTPUT"
 
     zip:
         uses: ./.github/workflows/stellar-zip.yml

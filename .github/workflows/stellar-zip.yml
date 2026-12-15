@@ -365,8 +365,18 @@ jobs:
       # ------------------------------------------------------------------------------
       - name: Trigger Slack message
         if: inputs.slack_channel && inputs.slack_thread
+        env:
+          SLACK_CHANNEL: ${{ inputs.slack_channel }}
+          SLACK_THREAD: ${{ inputs.slack_thread }}
+          ZIP_NAME: ${{ steps.name.outputs.zip-name }}
+          JENKINS_SECRET: ${{ secrets.JENKINS_SECRET }}
         run: |
-          curl -X GET "https://utility.theeventscalendar.com/slack-message.php?channel=${{ inputs.slack_channel }}&thread=${{ inputs.slack_thread }}&file=${{ steps.name.outputs.zip-name }}.zip&secret=${{ secrets.JENKINS_SECRET }}&url=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          curl -G "https://utility.theeventscalendar.com/slack-message.php" \
+            --data-urlencode "channel=$SLACK_CHANNEL" \
+            --data-urlencode "thread=$SLACK_THREAD" \
+            --data-urlencode "file=${ZIP_NAME}.zip" \
+            --data-urlencode "secret=$JENKINS_SECRET" \
+            --data-urlencode "url=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
       # ------------------------------------------------------------------------------
       # Upload the artifact if it is a workflow dispatch.
       # ------------------------------------------------------------------------------
