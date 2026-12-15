@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7b0c5cac4dbc9e963cca547860cd8e13",
+    "content-hash": "1ad7d5fe18132334d8573e266b83e70a",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -462,16 +462,16 @@
         },
         {
             "name": "nyholm/psr7",
-            "version": "1.8.2",
+            "version": "1.8.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Nyholm/psr7.git",
-                "reference": "a71f2b11690f4b24d099d6b16690a90ae14fc6f3"
+                "reference": "26c1581611614447a5ff753a450390a23f3e323e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Nyholm/psr7/zipball/a71f2b11690f4b24d099d6b16690a90ae14fc6f3",
-                "reference": "a71f2b11690f4b24d099d6b16690a90ae14fc6f3",
+                "url": "https://api.github.com/repos/Nyholm/psr7/zipball/26c1581611614447a5ff753a450390a23f3e323e",
+                "reference": "26c1581611614447a5ff753a450390a23f3e323e",
                 "shasum": ""
             },
             "require": {
@@ -524,7 +524,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Nyholm/psr7/issues",
-                "source": "https://github.com/Nyholm/psr7/tree/1.8.2"
+                "source": "https://github.com/Nyholm/psr7/tree/1.8.3"
             },
             "funding": [
                 {
@@ -536,7 +536,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-09-09T07:06:30+00:00"
+            "time": "2026-11-26T08:19:16+00:00",
+            "published-time": "2026-11-26T08:20:50+00:00"
         },
         {
             "name": "phpoption/phpoption",
@@ -711,7 +712,8 @@
             "support": {
                 "source": "https://github.com/php-fig/http-client"
             },
-            "time": "2023-09-23T14:17:50+00:00"
+            "time": "2023-09-23T14:17:50+00:00",
+            "published-time": "2023-09-23T14:18:12+00:00"
         },
         {
             "name": "psr/http-factory",
@@ -766,7 +768,8 @@
             "support": {
                 "source": "https://github.com/php-fig/http-factory"
             },
-            "time": "2024-04-15T12:06:14+00:00"
+            "time": "2024-04-15T12:06:14+00:00",
+            "published-time": "2024-05-10T07:32:19+00:00"
         },
         {
             "name": "psr/http-message",
@@ -819,7 +822,8 @@
             "support": {
                 "source": "https://github.com/php-fig/http-message/tree/1.1"
             },
-            "time": "2023-04-04T09:50:52+00:00"
+            "time": "2023-04-04T09:50:52+00:00",
+            "published-time": "2023-04-04T09:52:19+00:00"
         },
         {
             "name": "psr/log",
@@ -1076,16 +1080,16 @@
         },
         {
             "name": "stellarwp/harbor",
-            "version": "v2.0.2",
+            "version": "v2.0.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/stellarwp/harbor.git",
-                "reference": "bc13f0ee39c7f1460aa746dddb183dcf0462c5d3"
+                "reference": "3d5d40ed6bf33717b2e728a50744f86c65b1b6c2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/stellarwp/harbor/zipball/bc13f0ee39c7f1460aa746dddb183dcf0462c5d3",
-                "reference": "bc13f0ee39c7f1460aa746dddb183dcf0462c5d3",
+                "url": "https://api.github.com/repos/stellarwp/harbor/zipball/3d5d40ed6bf33717b2e728a50744f86c65b1b6c2",
+                "reference": "3d5d40ed6bf33717b2e728a50744f86c65b1b6c2",
                 "shasum": ""
             },
             "require": {
@@ -1140,9 +1144,10 @@
             "description": "A library that integrates a WordPress product with the Liquid Web licensing system.",
             "support": {
                 "issues": "https://github.com/stellarwp/harbor/issues",
-                "source": "https://github.com/stellarwp/harbor/tree/v2.0.2"
+                "source": "https://github.com/stellarwp/harbor/tree/v2.0.5"
             },
-            "time": "2026-10-13T13:58:47+00:00"
+            "time": "2026-12-15T15:11:30+00:00",
+            "published-time": "2026-12-15T15:24:02+00:00"
         },
         {
             "name": "stellarwp/licensing-api-client",
@@ -1184,7 +1189,8 @@
             "support": {
                 "source": "https://github.com/stellarwp/licensing-api-client/tree/2.0.0"
             },
-            "time": "2026-04-23T03:36:42+00:00"
+            "time": "2026-04-23T03:36:42+00:00",
+            "published-time": "2026-04-23T03:38:59+00:00"
         },
         {
             "name": "stellarwp/licensing-api-client-wordpress",
@@ -1224,7 +1230,8 @@
             "support": {
                 "source": "https://github.com/stellarwp/licensing-api-client-wordpress/tree/2.0.0"
             },
-            "time": "2026-04-23T03:38:52+00:00"
+            "time": "2026-04-23T03:38:52+00:00",
+            "published-time": "2026-04-23T03:38:59+00:00"
         },
         {
             "name": "stellarwp/prophecy-container",
@@ -13492,9 +13499,9 @@
     "platform": {
         "ext-json": "*"
     },
-    "platform-dev": [],
+    "platform-dev": {},
     "platform-overrides": {
         "php": "7.4"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
