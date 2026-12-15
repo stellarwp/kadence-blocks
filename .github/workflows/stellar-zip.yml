@@ -88,7 +88,7 @@ on:
 
 jobs:
   generate-zip:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # The PR status comment needs write access. A caller may only narrow these further, so any
     # workflow calling this one has to grant at least as much.
     permissions:

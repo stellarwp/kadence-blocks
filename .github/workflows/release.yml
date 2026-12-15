@@ -28,10 +28,10 @@ on:
         type: string
       # The dashboard never sends this input, so its runs always use the default.
       runs-on:
-        description: 'Runner label, e.g. a Blacksmith runner label'
+        description: 'Runner label'
         required: false
         type: string
-        default: ubuntu-latest
+        default: ubuntu-24.04
 
 # One deploy at a time for the whole repository, not one per release. Two releases prepared with the
 # same version would otherwise merge side by side, and the second would land its changes under a
@@ -96,8 +96,6 @@ jobs:
           bun-version: latest
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        env:
-          use_builds_cache: ${{ startsWith(runner.name, 'blacksmith-') && 'true' || '' }}
         with:
           php-version: '7.4'
           extensions: mbstring, intl

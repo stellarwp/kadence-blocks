@@ -31,12 +31,12 @@ on:
         type: string
         default: ''
       # The dashboard and the packaging bot never send this input, so their runs always use the
-      # default. This repository runs on GitHub-hosted runners, so the default is ubuntu-latest.
+      # default. Kadence does not use Blacksmith, so the default is ubuntu-24.04.
       runs-on:
-        description: 'Runner label, e.g. a Blacksmith runner label'
+        description: 'Runner label'
         required: false
         type: string
-        default: ubuntu-latest
+        default: ubuntu-24.04
 
 # Two preparations of the same branch would both commit on top of the same checkout, and the second
 # commit would be refused as not a fast-forward. One group per branch makes the second wait for the first.

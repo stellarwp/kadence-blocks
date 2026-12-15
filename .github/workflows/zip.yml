@@ -54,7 +54,7 @@ permissions: {}
 
 jobs:
     set_vars:
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
         outputs:
             ref: ${{ steps.set_var.outputs.ref }}
             production: ${{ steps.set_var.outputs.production }}
