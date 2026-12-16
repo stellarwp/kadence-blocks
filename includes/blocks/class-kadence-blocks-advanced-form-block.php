@@ -430,7 +430,7 @@ class Kadence_Blocks_Advanced_Form_Block extends Kadence_Blocks_Abstract_Block {
 			'method' => 'post',
 		);
 		if ( isset( $form_attributes['messages']['preError'] ) && ! empty( $form_attributes['messages']['preError'] ) ) {
-			$inner_args['data-error-message'] = $form_attributes['messages']['preError'];
+			$inner_args['data-error-message'] = is_string( $form_attributes['messages']['preError'] ) ? wp_kses_post( $form_attributes['messages']['preError'] ) : '';
 		}
 		if ( isset( $form_attributes['enableAnalytics'] ) && $form_attributes['enableAnalytics'] && class_exists( 'Kadence_Blocks_Pro' ) ) {
 			$inner_args['data-kb-events'] = 'yes';

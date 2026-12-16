@@ -248,6 +248,35 @@ class Kadence_Blocks_Form_CPT_Controller {
 	public function meta_auth_callback() {
 		return current_user_can( 'edit_kadence_forms' );
 	}
+
+	/**
+	 * Sanitizes the form messages when they are saved.
+	 *
+	 * The messages are shown to visitors as HTML, so users without the unfiltered_html capability
+	 * can only save the HTML allowed in post content.
+	 *
+	 * @since TBD
+	 *
+	 * @param mixed $messages The form messages.
+	 *
+	 * @return array
+	 */
+	public function sanitize_form_messages( $messages ) {
+		if ( ! is_array( $messages ) ) {
+			return array();
+		}
+
+		$sanitized = array();
+		foreach ( $messages as $key => $message ) {
+			if ( ! is_string( $key ) || ! is_scalar( $message ) ) {
+				continue;
+			}
+			// Flags such as html stay as they are; text is filtered.
+			$sanitized[ $key ] = is_string( $message ) && ! current_user_can( 'unfiltered_html' ) ? wp_kses_post( $message ) : $message;
+		}
+
+		return $sanitized;
+	}
 	/**
 	 * Register Post Meta options
 	 */
@@ -901,8 +930,9 @@ class Kadence_Blocks_Form_CPT_Controller {
 			'kadence_form',
 			'_kad_form_messages',
 			array(
-				'single'        => true,
-				'auth_callback' => array( $this, 'meta_auth_callback' ),
+				'single'            => true,
+				'auth_callback'     => array( $this, 'meta_auth_callback' ),
+				'sanitize_callback' => array( $this, 'sanitize_form_messages' ),
 				'type'          => 'object',
 				'default'       => array(
 					"success"        => '',
