@@ -1,5 +1,0 @@
-significance: patch
-type: security
-entry: Strengthened the checks applied to Form block submissions. Props to AJA
-  for reporting.
-timestamp: 2026-12-16T15:21:44.365Z

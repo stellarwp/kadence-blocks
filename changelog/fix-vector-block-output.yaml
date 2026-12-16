@@ -1,4 +1,0 @@
-significance: patch
-type: security
-entry: Improved how the Vector block loads its content.
-timestamp: 2026-12-14T17:30:00.000Z
