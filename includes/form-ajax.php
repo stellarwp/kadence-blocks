@@ -683,6 +683,8 @@ class KB_Ajax_Form {
 	/**
 	 * Get form args
 	 *
+	 * @since TBD Only reads forms from published posts.
+	 *
 	 * @param integer $post_id the form post id.
 	 * @param string  $form_id the form id.
 	 */
@@ -708,7 +710,7 @@ class KB_Ajax_Form {
 			}
 		} else {
 			$post_data = get_post( absint( $post_id ) );
-			if ( is_object( $post_data ) ) {
+			if ( $this->is_published( $post_data ) ) {
 				$blocks = $this->parse_blocks( $post_data->post_content );
 			}
 		}
@@ -734,7 +736,7 @@ class KB_Ajax_Form {
 						$blockattr = $block['attrs'];
 						if ( isset( $blockattr['ref'] ) ) {
 							$reusable_block = get_post( $blockattr['ref'] );
-							if ( $reusable_block && 'wp_block' == $reusable_block->post_type ) {
+							if ( $this->is_published( $reusable_block ) && 'wp_block' === $reusable_block->post_type ) {
 								$reuse_data_block = $this->parse_blocks( $reusable_block->post_content );
 								$form_args        = $this->parse_inner_blocks( $reuse_data_block, $form_id );
 								if ( $form_args ) {
@@ -774,7 +776,7 @@ class KB_Ajax_Form {
 					$blockattr = $block['attrs'];
 					if ( isset( $blockattr['ref'] ) ) {
 						$reusable_block = get_post( $blockattr['ref'] );
-						if ( $reusable_block && 'wp_block' == $reusable_block->post_type ) {
+						if ( $this->is_published( $reusable_block ) && 'wp_block' === $reusable_block->post_type ) {
 							$reuse_data_block = $this->parse_blocks( $reusable_block->post_content );
 							$form_args        = $this->parse_inner_blocks( $reuse_data_block, $form_id );
 							if ( $form_args ) {
@@ -786,6 +788,21 @@ class KB_Ajax_Form {
 			}
 		}
 		return $form_args;
+	}
+
+	/**
+	 * Whether the post is published and not password protected.
+	 *
+	 * @since TBD
+	 *
+	 * @param WP_Post|null $post The post.
+	 *
+	 * @phpstan-assert-if-true WP_Post $post
+	 *
+	 * @return bool
+	 */
+	private function is_published( $post ) {
+		return $post instanceof WP_Post && 'publish' === $post->post_status && '' === $post->post_password;
 	}
 }
 KB_Ajax_Form::get_instance();
