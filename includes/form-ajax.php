@@ -683,6 +683,9 @@ class KB_Ajax_Form {
 	/**
 	 * Get form args
 	 *
+	 * @since 1.7.0
+	 * @since TBD Only reads forms from viewable posts.
+	 *
 	 * @param integer $post_id the form post id.
 	 * @param string  $form_id the form id.
 	 */
@@ -708,7 +711,7 @@ class KB_Ajax_Form {
 			}
 		} else {
 			$post_data = get_post( absint( $post_id ) );
-			if ( is_object( $post_data ) ) {
+			if ( $this->is_viewable( $post_data ) ) {
 				$blocks = $this->parse_blocks( $post_data->post_content );
 			}
 		}
@@ -734,7 +737,7 @@ class KB_Ajax_Form {
 						$blockattr = $block['attrs'];
 						if ( isset( $blockattr['ref'] ) ) {
 							$reusable_block = get_post( $blockattr['ref'] );
-							if ( $reusable_block && 'wp_block' == $reusable_block->post_type ) {
+							if ( $this->is_viewable( $reusable_block ) && 'wp_block' === $reusable_block->post_type ) {
 								$reuse_data_block = $this->parse_blocks( $reusable_block->post_content );
 								$form_args        = $this->parse_inner_blocks( $reuse_data_block, $form_id );
 								if ( $form_args ) {
@@ -750,6 +753,9 @@ class KB_Ajax_Form {
 	}
 	/**
 	 * Get form args
+	 *
+	 * @since 1.7.0
+	 * @since TBD Only reads forms from viewable patterns.
 	 *
 	 * @param array  $blocks the post inner blocks.
 	 * @param string $form_id the form Id.
@@ -774,7 +780,7 @@ class KB_Ajax_Form {
 					$blockattr = $block['attrs'];
 					if ( isset( $blockattr['ref'] ) ) {
 						$reusable_block = get_post( $blockattr['ref'] );
-						if ( $reusable_block && 'wp_block' == $reusable_block->post_type ) {
+						if ( $this->is_viewable( $reusable_block ) && 'wp_block' === $reusable_block->post_type ) {
 							$reuse_data_block = $this->parse_blocks( $reusable_block->post_content );
 							$form_args        = $this->parse_inner_blocks( $reuse_data_block, $form_id );
 							if ( $form_args ) {
@@ -786,6 +792,31 @@ class KB_Ajax_Form {
 			}
 		}
 		return $form_args;
+	}
+
+	/**
+	 * Whether the post can be used as a form source.
+	 *
+	 * Published posts qualify, as do private posts the current user can read. Any post password must have been entered.
+	 *
+	 * @since TBD
+	 *
+	 * @param WP_Post|null $post The post.
+	 *
+	 * @phpstan-assert-if-true WP_Post $post
+	 *
+	 * @return bool True when the post can be used as a form source.
+	 */
+	private function is_viewable( ?WP_Post $post ): bool {
+		if ( ! $post instanceof WP_Post || post_password_required( $post ) ) {
+			return false;
+		}
+
+		if ( 'private' === $post->post_status ) {
+			return current_user_can( 'read_post', $post->ID );
+		}
+
+		return 'publish' === $post->post_status;
 	}
 }
 KB_Ajax_Form::get_instance();
