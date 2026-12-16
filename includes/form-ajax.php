@@ -683,6 +683,7 @@ class KB_Ajax_Form {
 	/**
 	 * Get form args
 	 *
+	 * @since 1.7.0
 	 * @since TBD Only reads forms from published posts.
 	 *
 	 * @param integer $post_id the form post id.
@@ -753,6 +754,9 @@ class KB_Ajax_Form {
 	/**
 	 * Get form args
 	 *
+	 * @since 1.7.0
+	 * @since TBD Only reads forms from published patterns.
+	 *
 	 * @param array  $blocks the post inner blocks.
 	 * @param string $form_id the form Id.
 	 */
@@ -791,7 +795,7 @@ class KB_Ajax_Form {
 	}
 
 	/**
-	 * Whether the post is published and not password protected.
+	 * Whether the post is published and its password, if any, has been entered.
 	 *
 	 * @since TBD
 	 *
@@ -799,10 +803,10 @@ class KB_Ajax_Form {
 	 *
 	 * @phpstan-assert-if-true WP_Post $post
 	 *
-	 * @return bool
+	 * @return bool True when the post may be used as a form source.
 	 */
 	private function is_published( $post ) {
-		return $post instanceof WP_Post && 'publish' === $post->post_status && '' === $post->post_password;
+		return $post instanceof WP_Post && 'publish' === $post->post_status && ! post_password_required( $post );
 	}
 }
 KB_Ajax_Form::get_instance();

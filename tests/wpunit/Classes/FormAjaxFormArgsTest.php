@@ -4,6 +4,7 @@ namespace Tests\wpunit\Classes;
 
 use Generator;
 use KB_Ajax_Form;
+use PasswordHash;
 use RuntimeException;
 use Tests\wpunit\KadenceBlocksTestCase;
 
@@ -14,6 +15,8 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 
 	/**
 	 * The form block markup used by every test.
+	 *
+	 * @since TBD
 	 *
 	 * @var string
 	 */
@@ -73,6 +76,33 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 	}
 
 	/**
+	 * A password protected post is read once the visitor has entered its password.
+	 *
+	 * @return void
+	 */
+	public function testUnlockedPasswordProtectedPostReturnsFormArgs(): void {
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+
+		$post_id = self::factory()->post->create(
+			[
+				'post_content'  => self::FORM_BLOCK,
+				'post_password' => 'secret',
+			]
+		);
+		$hasher  = new PasswordHash( 8, true );
+
+		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = $hasher->HashPassword( 'secret' );
+
+		try {
+			$form_args = $this->get_form_args( $post_id );
+		} finally {
+			unset( $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] );
+		}
+
+		$this->assertSame( 'contact', $form_args['uniqueID'] );
+	}
+
+	/**
 	 * A synced pattern is only read when it is published.
 	 *
 	 * @dataProvider syncedPatternMarkupProvider
@@ -104,10 +134,10 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 	 * @return Generator
 	 */
 	public function unpublishedStatusProvider(): Generator {
-		yield 'draft' => [ 'draft' ];
-		yield 'pending' => [ 'pending' ];
-		yield 'private' => [ 'private' ];
-		yield 'trash' => [ 'trash' ];
+		yield 'draft' => [ 'status' => 'draft' ];
+		yield 'pending' => [ 'status' => 'pending' ];
+		yield 'private' => [ 'status' => 'private' ];
+		yield 'trash' => [ 'status' => 'trash' ];
 	}
 
 	/**
@@ -116,8 +146,8 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 	 * @return Generator
 	 */
 	public function syncedPatternMarkupProvider(): Generator {
-		yield 'top level' => [ '<!-- wp:block {"ref":%d} /-->' ];
-		yield 'nested' => [ '<!-- wp:group --><div class="wp-block-group"><!-- wp:block {"ref":%d} /--></div><!-- /wp:group -->' ];
+		yield 'top level' => [ 'markup' => '<!-- wp:block {"ref":%d} /-->' ];
+		yield 'nested' => [ 'markup' => '<!-- wp:group --><div class="wp-block-group"><!-- wp:block {"ref":%d} /--></div><!-- /wp:group -->' ];
 	}
 
 	/**
