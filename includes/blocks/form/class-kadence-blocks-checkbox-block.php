@@ -5,6 +5,8 @@
  * @package Kadence Blocks
  */
 
+use KadenceWP\KadenceBlocks\Utils\Cast;
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -88,7 +90,10 @@ class Kadence_Blocks_Checkbox_Block extends Kadence_Blocks_Advanced_Form_Input_B
 		$inner_content .= '<fieldset class="kb-radio-check-item-wrap' . esc_attr( $inline_class ) . '" id="' . esc_attr( $this->field_name( $check_label ) ) . '" data-type="checkbox" data-required="' . esc_attr( $is_required ) . '" ' . $this->additional_fieldset_attributes( $attributes ) . '>';
 		$inner_content .= $this->field_legend( $check_label );
 		$inner_content .= $this->field_aria_label( $attributes );
-		foreach ( $attributes['options'] as $key => $option ) {
+		foreach ( is_array( $attributes['options'] ) ? $attributes['options'] : [] as $key => $option ) {
+			if ( ! is_array( $option ) ) {
+				continue;
+			}
 			$id                     = 'field' . $class_id . '_' . $key;
 			$option_value           = $this->get_option_value( $option );
 			$is_checked_from_param  = ! empty( $option_value ) && $option_value && in_array( $option_value, explode( ',', $this->get_default( $attributes ) ) );
@@ -98,7 +103,7 @@ class Kadence_Blocks_Checkbox_Block extends Kadence_Blocks_Advanced_Form_Input_B
 			$inner_content .= '<div class="kb-radio-check-item">';
 			$inner_content .= '<input class="kb-checkbox-style" type="checkbox" ' . $this->aria_described_by( $attributes ) . ' id="' . esc_attr( $id ) . '" name="' . esc_attr( $this->field_name( $attributes ) ) . '[]"' . ( $is_checked ? ' checked' : '' ) . ' value="' . esc_attr( $option_value ) . '">';
 
-			$inner_content .= '<label for="' . esc_attr( $id ) . '">' . wp_kses_post( $option['label'] ) . '</label>';
+			$inner_content .= '<label for="' . esc_attr( $id ) . '">' . wp_kses_post( Cast::to_string( $option['label'] ) ) . '</label>';
 
 			$description    = [
 				'uniqueID' => $id,
@@ -123,7 +128,7 @@ class Kadence_Blocks_Checkbox_Block extends Kadence_Blocks_Advanced_Form_Input_B
 	 *
 	 * @since 3.9.1.1
 	 *
-	 * @param array{defaultValue?: string, defaultParameter?: string} $attributes The block attributes.
+	 * @param array<string, mixed> $attributes The block attributes.
 	 *
 	 * @return string The default value.
 	 */

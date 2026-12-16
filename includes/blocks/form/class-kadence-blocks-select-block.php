@@ -5,6 +5,8 @@
  * @package Kadence Blocks
  */
 
+use KadenceWP\KadenceBlocks\Utils\Cast;
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -98,7 +100,7 @@ class Kadence_Blocks_Select_Block extends Kadence_Blocks_Advanced_Form_Input_Blo
 
 		$inner_content .= '<select ' . $is_multiselect . ' name="' . esc_attr( $name ) . '" id="' . esc_attr( $this->field_id( $attributes ) ) . '"' . $this->aria_described_by( $attributes ) . ' ' . $this->additional_field_attributes( $attributes ) . '>';
 		if ( ! empty( $attributes['placeholder'] ) && $show_placeholder ) {
-			$inner_content .= '<option value="" disabled selected>' . esc_html( $attributes['placeholder'] ) . '</option>';
+			$inner_content .= '<option value="" disabled selected>' . esc_html( Cast::to_string( $attributes['placeholder'] ) ) . '</option>';
 		}
 		if ( isset( $attributes['options'] ) && is_array( $attributes['options'] ) ) {
 			foreach ( $attributes['options'] as $option ) {
@@ -123,7 +125,7 @@ class Kadence_Blocks_Select_Block extends Kadence_Blocks_Advanced_Form_Input_Blo
 	 *
 	 * @since 3.9.1.1
 	 *
-	 * @param array{defaultValue?: string, defaultParameter?: string} $attributes The block attributes.
+	 * @param array<string, mixed> $attributes The block attributes.
 	 *
 	 * @return string The default value.
 	 */
