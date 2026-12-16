@@ -133,14 +133,33 @@ class Kadence_Blocks_Vector_Block extends Kadence_Blocks_Abstract_Block {
 		if ( isset( $attributes['id'] ) && ! empty( $attributes['id'] ) ) {
 			$post_id = $attributes['id'];
 			if ( ! empty( $post_id ) ) {
-				$post = get_post( $post_id );
-				if ( $post && 'kadence_vector' === $post->post_type ) {
+				$post = get_post( absint( $post_id ) );
+				if ( $post && 'kadence_vector' === $post->post_type && $this->can_show_vector( $post ) ) {
 					$svg_content = $post->post_content;
 				}
 			}
 		}
 
 		return $svg_content;
+	}
+
+	/**
+	 * Whether a vector can be shown to the current visitor.
+	 *
+	 * Published vectors without a password show to everyone, like the header block.
+	 * Other vectors only show to users who can read them.
+	 *
+	 * @since TBD
+	 *
+	 * @param WP_Post $post The vector post.
+	 * @return bool
+	 */
+	private function can_show_vector( $post ) {
+		if ( 'publish' === $post->post_status && empty( $post->post_password ) ) {
+			return true;
+		}
+
+		return current_user_can( 'read_post', $post->ID );
 	}
 } 
 
