@@ -22,7 +22,7 @@ let reportedWidth;
 /**
  * A `ResizeObserver` that never fires by itself, so a test decides when the observed element resized.
  *
- * @since TBD
+ * @since 3.9.5
  */
 class FakeResizeObserver {
 	constructor(callback) {
@@ -47,7 +47,7 @@ class FakeResizeObserver {
  * @param {Object} props           The component props.
  * @param {string} props.dependent A value the hook re-measures on, as the block's alignment is.
  *
- * @since TBD
+ * @since 3.9.5
  *
  * @return {Object} A React element wrapping the div the hook measures.
  */

@@ -255,11 +255,11 @@ class Kadence_Blocks_Form_CPT_Controller {
 	 * The messages are shown to visitors as HTML, so users without the unfiltered_html capability
 	 * can only save the HTML allowed in post content.
 	 *
-	 * @since TBD
+	 * @since 3.9.5
 	 *
 	 * @param mixed $messages The form messages.
 	 *
-	 * @return array
+	 * @return array<string, string|int|float|bool> The sanitized form messages keyed by message name.
 	 */
 	public function sanitize_form_messages( $messages ) {
 		if ( ! is_array( $messages ) ) {

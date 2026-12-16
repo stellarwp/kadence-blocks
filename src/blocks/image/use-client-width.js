@@ -13,7 +13,7 @@ import { useState, useEffect } from '@wordpress/element';
  * @param {Object} ref          The ref of the element to measure.
  * @param {Array}  dependencies Values that trigger a new measurement when they change.
  *
- * @since TBD Follows the element's own size with a ResizeObserver, not only the window's.
+ * @since 3.9.5 Follows the element's own size with a ResizeObserver, not only the window's.
  *
  * @return {number|undefined} The element's client width, undefined until it has been measured.
  */

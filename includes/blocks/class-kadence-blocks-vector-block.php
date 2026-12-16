@@ -149,7 +149,7 @@ class Kadence_Blocks_Vector_Block extends Kadence_Blocks_Abstract_Block {
 	 * Published vectors without a password show to everyone, like the header block.
 	 * Other vectors only show to users who can read them.
 	 *
-	 * @since TBD
+	 * @since 3.9.5
 	 *
 	 * @param WP_Post $post The vector post.
 	 * @return bool

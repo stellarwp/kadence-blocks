@@ -684,7 +684,7 @@ class KB_Ajax_Form {
 	 * Get form args
 	 *
 	 * @since 1.7.0
-	 * @since TBD Only reads forms from viewable posts.
+	 * @since 3.9.5 Only reads forms from viewable posts.
 	 *
 	 * @param integer $post_id the form post id.
 	 * @param string  $form_id the form id.
@@ -755,7 +755,7 @@ class KB_Ajax_Form {
 	 * Get form args
 	 *
 	 * @since 1.7.0
-	 * @since TBD Only reads forms from viewable patterns.
+	 * @since 3.9.5 Only reads forms from viewable patterns.
 	 *
 	 * @param array  $blocks the post inner blocks.
 	 * @param string $form_id the form Id.
@@ -799,7 +799,7 @@ class KB_Ajax_Form {
 	 *
 	 * Published posts qualify, as do private posts the current user can read. Any post password must have been entered.
 	 *
-	 * @since TBD
+	 * @since 3.9.5
 	 *
 	 * @param WP_Post|null $post The post.
 	 *

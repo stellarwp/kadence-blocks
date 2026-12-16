@@ -14,7 +14,7 @@
  * @param {?number} sizes.naturalWidth  The image's natural width.
  * @param {?number} sizes.naturalHeight The image's natural height.
  *
- * @since TBD
+ * @since 3.9.5
  *
  * @return {number|undefined} The crop area height, or undefined when it cannot be derived yet.
  */
