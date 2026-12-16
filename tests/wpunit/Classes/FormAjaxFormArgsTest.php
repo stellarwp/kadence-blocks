@@ -1,4 +1,5 @@
 <?php
+// cspell:ignore COOKIEHASH phpass postpass .
 
 namespace Tests\wpunit\Classes;
 
@@ -91,12 +92,12 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 		);
 		$hasher  = new PasswordHash( 8, true );
 
-		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = $hasher->HashPassword( 'secret' );
+		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = $hasher->HashPassword( 'secret' ); // phpcs:ignore WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE -- Simulates the visitor's post password cookie.
 
 		try {
 			$form_args = $this->get_form_args( $post_id );
 		} finally {
-			unset( $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] );
+			unset( $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] ); // phpcs:ignore WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE -- Removes the simulated cookie.
 		}
 
 		$this->assertSame( 'contact', $form_args['uniqueID'] );

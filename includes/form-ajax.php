@@ -805,7 +805,7 @@ class KB_Ajax_Form {
 	 *
 	 * @return bool True when the post may be used as a form source.
 	 */
-	private function is_published( $post ) {
+	private function is_published( ?WP_Post $post ): bool {
 		return $post instanceof WP_Post && 'publish' === $post->post_status && ! post_password_required( $post );
 	}
 }
