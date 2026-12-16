@@ -10,6 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Class to Build the Advanced Form Accept Block.
+ */
 class Kadence_Blocks_Accept_Block extends Kadence_Blocks_Advanced_Form_Input_Block {
 
 	/**
@@ -60,10 +63,10 @@ class Kadence_Blocks_Accept_Block extends Kadence_Blocks_Advanced_Form_Input_Blo
 	/**
 	 * Return dynamically generated HTML for block
 	 *
-	 * @param $attributes
-	 * @param $unique_id
-	 * @param $content
-	 * @param WP_Block $block_instance The instance of the WP_Block class that represents the block being rendered.
+	 * @param array<string, mixed> $attributes     The block attributes.
+	 * @param string               $unique_id      The block unique ID.
+	 * @param string               $content        The block inner content.
+	 * @param WP_Block             $block_instance The instance of the WP_Block class that represents the block being rendered.
 	 *
 	 * @return mixed
 	 */

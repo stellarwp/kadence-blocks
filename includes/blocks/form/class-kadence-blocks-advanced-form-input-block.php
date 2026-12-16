@@ -114,9 +114,9 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	/**
 	 * Add the label to the HTML response if it should be shown
 	 *
-	 * @param $attributes array
+	 * @param array<string, mixed> $attributes The field attributes.
 	 *
-	 * @return void
+	 * @return string The label HTML.
 	 */
 	public function field_label( $attributes ) {
 		$html  = '';
@@ -135,9 +135,9 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	/**
 	 * Add the label to the HTML response if it should be shown
 	 *
-	 * @param $attributes array
+	 * @param array<string, mixed> $attributes The field attributes.
 	 *
-	 * @return void
+	 * @return string The legend HTML.
 	 */
 	public function field_legend( $attributes ) {
 		$html  = '';
@@ -194,9 +194,9 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	/**
 	 * Generate the aria-describedby attribute
 	 *
-	 * @param $block
+	 * @param array<string, mixed> $attributes The field attributes.
 	 *
-	 * @return string
+	 * @return string The aria description HTML.
 	 */
 	public function field_aria_label( $attributes ) {
 

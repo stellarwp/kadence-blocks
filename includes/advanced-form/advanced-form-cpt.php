@@ -1,5 +1,11 @@
 <?php
 /**
+ * Form CPT registration.
+ *
+ * @package Kadence Blocks
+ */
+
+/**
  * Class managing the form CPT registration.
  */
 class Kadence_Blocks_Form_CPT_Controller {
@@ -263,10 +269,10 @@ class Kadence_Blocks_Form_CPT_Controller {
 	 */
 	public function sanitize_form_messages( $messages ) {
 		if ( ! is_array( $messages ) ) {
-			return array();
+			return [];
 		}
 
-		$sanitized = array();
+		$sanitized = [];
 		foreach ( $messages as $key => $message ) {
 			if ( ! is_string( $key ) || ! is_scalar( $message ) ) {
 				continue;
@@ -931,31 +937,31 @@ class Kadence_Blocks_Form_CPT_Controller {
 			'_kad_form_messages',
 			array(
 				'single'            => true,
-				'auth_callback'     => array( $this, 'meta_auth_callback' ),
-				'sanitize_callback' => array( $this, 'sanitize_form_messages' ),
+				'auth_callback'     => [ $this, 'meta_auth_callback' ],
+				'sanitize_callback' => [ $this, 'sanitize_form_messages' ],
 				'type'              => 'object',
-				'default'           => array(
+				'default'           => [
 					"success"        => '',
 					"error"          => '',
 					"required"       => '',
 					"invalid"        => '',
 					"recaptchaerror" => '',
 					"preError"       => '',
-				),
-				'show_in_rest'      => array(
-					'schema' => array(
+				],
+				'show_in_rest'      => [
+					'schema' => [
 						'type'       => 'object',
-						'properties' => array(
-							'success'        => array( 'type' => 'string' ),
-							'error'          => array( 'type' => 'string' ),
-							'required'       => array( 'type' => 'string' ),
-							'invalid'        => array( 'type' => 'string' ),
-							'recaptchaerror' => array( 'type' => 'string' ),
-							'preError'       => array( 'type' => 'string' ),
+						'properties' => [
+							'success'        => [ 'type' => 'string' ],
+							'error'          => [ 'type' => 'string' ],
+							'required'       => [ 'type' => 'string' ],
+							'invalid'        => [ 'type' => 'string' ],
+							'recaptchaerror' => [ 'type' => 'string' ],
+							'preError'       => [ 'type' => 'string' ],
 
-						),
-					),
-				),
+						],
+					],
+				],
 			)
 		);
 
