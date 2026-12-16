@@ -59,6 +59,50 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 	}
 
 	/**
+	 * A private post is refused for visitors who cannot read it.
+	 *
+	 * @dataProvider privatePostViewerProvider
+	 *
+	 * @param string|null $role The viewer's role, or null for a logged out visitor.
+	 *
+	 * @return void
+	 */
+	public function testPrivatePostIsRefusedWhenViewerCannotReadIt( ?string $role ): void {
+		$post_id = self::factory()->post->create(
+			[
+				'post_content' => self::FORM_BLOCK,
+				'post_status'  => 'private',
+			]
+		);
+
+		wp_set_current_user( $role ? self::factory()->user->create( [ 'role' => $role ] ) : 0 );
+
+		$this->expectException( RuntimeException::class );
+
+		$this->get_form_args( $post_id );
+	}
+
+	/**
+	 * A private post is read for users who can read it.
+	 *
+	 * @return void
+	 */
+	public function testPrivatePostReturnsFormArgsWhenViewerCanReadIt(): void {
+		$post_id = self::factory()->post->create(
+			[
+				'post_content' => self::FORM_BLOCK,
+				'post_status'  => 'private',
+			]
+		);
+
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+
+		$form_args = $this->get_form_args( $post_id );
+
+		$this->assertSame( 'contact', $form_args['uniqueID'] );
+	}
+
+	/**
 	 * A password protected post is refused.
 	 *
 	 * @return void
@@ -137,8 +181,18 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 	public function unpublishedStatusProvider(): Generator {
 		yield 'draft' => [ 'status' => 'draft' ];
 		yield 'pending' => [ 'status' => 'pending' ];
-		yield 'private' => [ 'status' => 'private' ];
 		yield 'trash' => [ 'status' => 'trash' ];
+	}
+
+	/**
+	 * Viewers who cannot read a private post.
+	 *
+	 * @return Generator
+	 */
+	public function privatePostViewerProvider(): Generator {
+		yield 'logged out' => [ 'role' => null ];
+		yield 'subscriber' => [ 'role' => 'subscriber' ];
+		yield 'contributor' => [ 'role' => 'contributor' ];
 	}
 
 	/**
