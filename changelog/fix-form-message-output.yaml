@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Improved how Advanced Form messages are saved and shown.
+timestamp: 2026-12-16T14:38:43.000Z
