@@ -933,8 +933,8 @@ class Kadence_Blocks_Form_CPT_Controller {
 				'single'            => true,
 				'auth_callback'     => array( $this, 'meta_auth_callback' ),
 				'sanitize_callback' => array( $this, 'sanitize_form_messages' ),
-				'type'          => 'object',
-				'default'       => array(
+				'type'              => 'object',
+				'default'           => array(
 					"success"        => '',
 					"error"          => '',
 					"required"       => '',
@@ -942,7 +942,7 @@ class Kadence_Blocks_Form_CPT_Controller {
 					"recaptchaerror" => '',
 					"preError"       => '',
 				),
-				'show_in_rest'  => array(
+				'show_in_rest'      => array(
 					'schema' => array(
 						'type'       => 'object',
 						'properties' => array(
