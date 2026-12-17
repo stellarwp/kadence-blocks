@@ -5,6 +5,7 @@ namespace Tests\wpunit\Blocks;
 use Generator;
 use Kadence_Blocks_Vector_Block;
 use Tests\Support\Classes\KadenceBlocksUnit;
+use WP_Block_Supports;
 
 /**
  * Tests which vectors the Vector block shows.
@@ -35,11 +36,29 @@ class VectorTest extends KadenceBlocksUnit {
 	/**
 	 * Sets up the block instance used by the inherited tests.
 	 *
+	 * get_block_wrapper_attributes() reads the block core is currently rendering, and older WordPress
+	 * versions warn when nothing set it. The inherited anchor test calls build_html() directly, so the
+	 * test stands in for the block parser here.
+	 *
 	 * @return void
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->block = Kadence_Blocks_Vector_Block::get_instance();
+		$this->block                        = Kadence_Blocks_Vector_Block::get_instance();
+		WP_Block_Supports::$block_to_render = [
+			'blockName' => 'kadence/vector',
+			'attrs'     => [],
+		];
+	}
+
+	/**
+	 * Clears the block the test stood in for.
+	 *
+	 * @return void
+	 */
+	protected function tearDown(): void {
+		WP_Block_Supports::$block_to_render = null;
+		parent::tearDown();
 	}
 
 	/**
