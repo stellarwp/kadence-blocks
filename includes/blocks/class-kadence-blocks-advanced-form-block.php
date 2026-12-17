@@ -7,6 +7,8 @@
 
 // cspell:ignore ajaxurl autoembed sizetype .
 
+use KadenceWP\KadenceBlocks\Utils\Cast;
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -83,7 +85,7 @@ class Kadence_Blocks_Advanced_Form_Block extends Kadence_Blocks_Abstract_Block {
 		}
 
 		// $form_fields     = $this->get_form_fields( $attributes['id'] );
-		$form_attributes = $this->get_form_attributes( $attributes['id'] );
+		$form_attributes = $this->get_form_attributes( absint( Cast::to_string( $attributes['id'] ) ) );
 
 		$form_attributes = json_decode( json_encode( $form_attributes ), true );
 		//print_r( $form_attributes );
@@ -339,10 +341,10 @@ class Kadence_Blocks_Advanced_Form_Block extends Kadence_Blocks_Abstract_Block {
 	/**
 	 * Return dynamically generated HTML for block
 	 *
-	 * @param $attributes
-	 * @param $unique_id
-	 * @param $content
-	 * @param WP_Block $block_instance The instance of the WP_Block class that represents the block being rendered.
+	 * @param array<string, mixed> $attributes     The block attributes.
+	 * @param string               $unique_id      The block unique ID.
+	 * @param string               $content        The block inner content.
+	 * @param WP_Block             $block_instance The instance of the WP_Block class that represents the block being rendered.
 	 *
 	 * @return mixed
 	 */
@@ -351,7 +353,7 @@ class Kadence_Blocks_Advanced_Form_Block extends Kadence_Blocks_Abstract_Block {
 			return '';
 		}
 
-		$form_block = get_post( $attributes['id'] );
+		$form_block = get_post( absint( Cast::to_string( $attributes['id'] ) ) );
 		if ( ! $form_block || 'kadence_form' !== $form_block->post_type ) {
 			return '';
 		}
@@ -384,7 +386,7 @@ class Kadence_Blocks_Advanced_Form_Block extends Kadence_Blocks_Abstract_Block {
 		$content = do_blocks( $content );
 
 		unset( self::$seen_refs[ $attributes['id'] ] );
-		$form_attributes = $this->get_form_attributes( $attributes['id'] );
+		$form_attributes = $this->get_form_attributes( absint( Cast::to_string( $attributes['id'] ) ) );
 		$form_attributes = json_decode( json_encode( $form_attributes ), true );
 		$field_style = isset( $form_attributes['style'] ) ? $form_attributes['style'] : array();
 		$background_style = isset( $form_attributes['background'] ) ? $form_attributes['background'] : array();
@@ -430,7 +432,7 @@ class Kadence_Blocks_Advanced_Form_Block extends Kadence_Blocks_Abstract_Block {
 			'method' => 'post',
 		);
 		if ( isset( $form_attributes['messages']['preError'] ) && ! empty( $form_attributes['messages']['preError'] ) ) {
-			$inner_args['data-error-message'] = $form_attributes['messages']['preError'];
+			$inner_args['data-error-message'] = is_string( $form_attributes['messages']['preError'] ) ? wp_kses_post( $form_attributes['messages']['preError'] ) : '';
 		}
 		if ( isset( $form_attributes['enableAnalytics'] ) && $form_attributes['enableAnalytics'] && class_exists( 'Kadence_Blocks_Pro' ) ) {
 			$inner_args['data-kb-events'] = 'yes';
@@ -445,9 +447,7 @@ class Kadence_Blocks_Advanced_Form_Block extends Kadence_Blocks_Abstract_Block {
 		$wrapper_attributes = get_block_wrapper_attributes( $wrapper_args );
 		$inner_wrapper_attributes = implode( ' ', $inner_wrap_attributes );
 		$form_fields = '';
-		if ( ! empty( $attributes['id'] ) ) {
-			$form_fields .= '<input type="hidden" name="_kb_adv_form_post_id" value="' . esc_attr( $attributes['id'] ) . '">';
-		}
+		$form_fields .= '<input type="hidden" name="_kb_adv_form_post_id" value="' . esc_attr( Cast::to_string( $attributes['id'] ) ) . '">';
 		$form_fields .= '<input type="hidden" name="action" value="kb_process_advanced_form_submit">';
 		$form_fields .= '<input type="hidden" name="_kb_adv_form_id" value="' . esc_attr( $unique_id ) . '">';
 		$content = sprintf( '<div %1$s><form %2$s>%3$s%4$s</form></div>', $wrapper_attributes, $inner_wrapper_attributes, $content, $form_fields );

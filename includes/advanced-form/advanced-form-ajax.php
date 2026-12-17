@@ -835,8 +835,9 @@ class KB_Ajax_Advanced_Form {
 		}
 
 		foreach ( $form_attributes['messages'] as $key => $message ) {
+			// The messages are added to the page as HTML, so only allow the HTML allowed in post content.
 			if ( ! empty( $message ) ) {
-				$messages[ $key ] = $message;
+				$messages[ $key ] = is_string( $message ) ? wp_kses_post( $message ) : $message;
 			}
 		}
 

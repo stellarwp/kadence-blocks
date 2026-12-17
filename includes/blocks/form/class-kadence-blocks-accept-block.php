@@ -5,11 +5,16 @@
  * @package Kadence Blocks
  */
 
+use KadenceWP\KadenceBlocks\Utils\Cast;
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Class to Build the Advanced Form Accept Block.
+ */
 class Kadence_Blocks_Accept_Block extends Kadence_Blocks_Advanced_Form_Input_Block {
 
 	/**
@@ -60,10 +65,10 @@ class Kadence_Blocks_Accept_Block extends Kadence_Blocks_Advanced_Form_Input_Blo
 	/**
 	 * Return dynamically generated HTML for block
 	 *
-	 * @param $attributes
-	 * @param $unique_id
-	 * @param $content
-	 * @param WP_Block $block_instance The instance of the WP_Block class that represents the block being rendered.
+	 * @param array<string, mixed> $attributes     The block attributes.
+	 * @param string               $unique_id      The block unique ID.
+	 * @param string               $content        The block inner content.
+	 * @param WP_Block             $block_instance The instance of the WP_Block class that represents the block being rendered.
 	 *
 	 * @return mixed
 	 */
@@ -88,7 +93,7 @@ class Kadence_Blocks_Accept_Block extends Kadence_Blocks_Advanced_Form_Input_Blo
 		$is_checked             = $is_checked_from_editor || $is_checked_from_param;
 		$inner_content         .= '<div class="kb-radio-check-item">';
 		$inner_content         .= '<input name="' . esc_attr( $this->field_name( $attributes ) ) . '" id="' . esc_attr( $this->field_id( $attributes ) ) . '_0"' . $this->aria_described_by( $attributes ) . ' data-label="' . esc_attr( $this->get_label( $attributes ) ) . '"' . $this->get_auto_complete( $attributes ) . ' type="' . esc_attr( $type ) . '" value="' . esc_attr( $this->get_accept_default( $attributes ) ) . '"' . ( $is_checked ? ' checked' : '' ) . ' data-type="accept" class="kb-field kb-accept-field kb-' . esc_attr( $type ) . '-field" data-required="' . esc_attr( $is_required ) . '" ' . $this->additional_field_attributes( $attributes ) . '/>';
-		$inner_content         .= '<label for="' . esc_attr( $this->field_id( $attributes ) ) . '_0">' . $attributes['description'];
+		$inner_content         .= '<label for="' . esc_attr( $this->field_id( $attributes ) ) . '_0">' . wp_kses_post( Cast::to_string( $attributes['description'] ) );
 		if ( ! empty( $attributes['required'] ) && $attributes['required'] && ( empty( $attributes['label'] ) || ( isset( $attributes['showLabel'] ) && ! $attributes['showLabel'] ) ) ) {
 			$inner_content .= '<span class="' . self::REQUIRED_CLASS_NAME . '">*</span>';
 		}
