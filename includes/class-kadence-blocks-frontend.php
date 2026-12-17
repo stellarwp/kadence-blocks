@@ -41,7 +41,7 @@ class Kadence_Blocks_Frontend {
 	/**
 	 * Google schema to add to head
 	 *
-	 * @var null
+	 * @var string|null
 	 */
 	public static $faq_schema = null;
 
@@ -256,14 +256,28 @@ class Kadence_Blocks_Frontend {
 				$question = apply_filters( 'kadence_blocks_faq_schema_question', $question, $block );
 				$answer   = apply_filters( 'kadence_blocks_faq_schema_answer', $answer, $block );
 
-				if ( strpos( self::$faq_schema, '}]}</script>' ) !== false ) {
-					$schema = ',';
-				} else {
-					$schema = '';
+				if ( empty( $question ) || empty( $answer ) || ! preg_match( '/^(<script\b[^>]*>)(.*)(<\/script>)$/s', self::$faq_schema, $schema_match ) ) {
+					return;
 				}
-				$schema          .= '{"@type":"Question","name": "' . esc_attr( $question ) . '","acceptedAnswer":{"@type": "Answer","text": "' . str_replace( '"', '&quot;', $answer ) . '"}}';
-				$question_schema  = ( ! empty( $question ) && ! empty( $answer ) ? $schema . ']}</script>' : ']}</script>' );
-				self::$faq_schema = str_replace( ']}</script>', $question_schema, self::$faq_schema );
+
+				$schema_data = json_decode( $schema_match[2], true );
+				if ( ! is_array( $schema_data ) || ! isset( $schema_data['mainEntity'] ) || ! is_array( $schema_data['mainEntity'] ) ) {
+					return;
+				}
+
+				$schema_data['mainEntity'][] = [
+					'@type'          => 'Question',
+					'name'           => $question,
+					'acceptedAnswer' => [
+						'@type' => 'Answer',
+						'text'  => $answer,
+					],
+				];
+
+				$schema_json = wp_json_encode( $schema_data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+				if ( false !== $schema_json ) {
+					self::$faq_schema = $schema_match[1] . $schema_json . $schema_match[3];
+				}
 			}
 		}
 	}
