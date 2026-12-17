@@ -1,0 +1,6 @@
+significance: patch
+type: fix
+entry: Fixed the Advanced Image block's Prevent Lazy Load setting being ignored
+  when the block is rendered inside Kadence Hooked Elements and Template
+  Elements.
+timestamp: 2026-12-08T23:50:54.967Z
