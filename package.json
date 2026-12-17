@@ -96,6 +96,7 @@
 	},
 	"postcss": {},
 	"changelogger": {
+		"versioning": "stellarwp",
 		"changesDir": "changelog",
 		"ordering": [
 			"type",

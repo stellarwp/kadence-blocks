@@ -1,0 +1,132 @@
+name: Release
+
+# The deploy workflow the release dashboard dispatches, under the name it looks for by default. It
+# merges the release branch into `master`, builds the production zip from the merged commit with the
+# plugin's own build (composer, Strauss, bun), and publishes the GitHub release for the version with
+# the zip attached. There is no `develop` branch to merge back into.
+#
+# Publishing the release with the GH_BOT_TOKEN, not the default token, is deliberate: a release made
+# with the default token triggers no `release` workflow, and deploy-on-release.yml (the WordPress.org
+# deploy) runs on the `released` event. Distribution to WordPress.org stays in that workflow.
+#
+# The inputs are what the release dashboard sends for the deploy step: `branch` and `version`.
+#
+# Run it locally: you cannot, it pushes to master and publishes a release. Start it by hand on
+# the release branch, as the dashboard does:
+# `gh workflow run release.yml --ref release/M26.example -f branch=release/M26.example -f version=3.9.5`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Release branch to merge, e.g. release/M26.example'
+        required: true
+        type: string
+      version:
+        description: 'Version being released, e.g. 3.9.5'
+        required: true
+        type: string
+      # The dashboard never sends this input, so its runs always use the default.
+      runs-on:
+        description: 'Runner label'
+        required: false
+        type: string
+        default: ubuntu-24.04
+
+# One deploy at a time for the whole repository, not one per release. Two releases prepared with the
+# same version would otherwise merge side by side, and the second would land its changes under a
+# version the first has just published. Run one after the other, the second finds the tag published
+# and release-merge refuses it before merging. deploy-on-release.yml runs after the release exists,
+# so it needs no part in this group. GitHub keeps one run waiting per group and cancels it when
+# another arrives; a cancelled deploy is started again.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ${{ inputs.runs-on }}
+    permissions:
+      contents: write # release-merge writes the merge, release-publish creates the tag and the release
+    steps:
+      # The run has to be on the branch it merges, so what is released is what the run started on. A
+      # failing step, not an `if:` on the job: a skipped job reads as a success to the tool that
+      # dispatched the run.
+      - name: Check that the run is on the release branch it merges
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          if [ "$BRANCH" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::This run is on '$GITHUB_REF_NAME' but was asked to release '$BRANCH'. Start it on the release branch (the dashboard does; by hand, pass --ref)."
+            exit 1
+          fi
+
+      # The merge goes through the GitHub API: no checkout is needed before this step.
+      - uses: stellarwp/plugin-toolbox/.github/actions/release-merge@d0c4cdaa07537c2f969098ba17cd9bde1a61019a # plugin-toolbox main, no v1 tag yet
+        id: merge
+        with:
+          branch: ${{ inputs.branch }}
+          # The commit the run was started on: a push to the branch after that is refused rather than
+          # merged without review.
+          head: ${{ github.sha }}
+          version: ${{ inputs.version }}
+          base-branch: master
+          # Kadence Blocks has no develop branch, so nothing is merged back.
+          develop-branch: ''
+
+      # The merged commit, the one the release is published at: build and deploy from it, so the
+      # release below is published only once the build exists, with it attached.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ steps.merge.outputs.base-sha }}
+          persist-credentials: false
+
+      # The same toolchain stellar-zip.yml sets up for the RC build: the @kadence/* package build
+      # needs Node, the .puprc build runs `bun install` / `bun run build`, and pup runs on PHP.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          registry-url: 'https://npm.pkg.github.com'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '7.4'
+          extensions: mbstring, intl
+          coverage: none
+
+      # pup i18n downloads the finished translations with WP-CLI, as the RC build does.
+      - name: Set up WP-CLI
+        run: |
+          wget https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          chmod +x wp-cli.phar
+          sudo mv wp-cli.phar /usr/local/bin/wp
+
+      # The production zip, built from the merged commit and attached to the release below.
+      - uses: stellarwp/plugin-toolbox/.github/actions/release-zip@d0c4cdaa07537c2f969098ba17cd9bde1a61019a # plugin-toolbox main, no v1 tag yet
+        id: zip
+        with:
+          version: ${{ inputs.version }}
+          production: 'yes'
+        env:
+          # The private @kadence/perf-analyzer-client and composer packages, as in stellar-zip.yml.
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.COMPOSER_TOKEN }}"}}'
+          NODE_AUTH_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
+          BUN_AUTH_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
+
+      - uses: stellarwp/plugin-toolbox/.github/actions/release-publish@d0c4cdaa07537c2f969098ba17cd9bde1a61019a # plugin-toolbox main, no v1 tag yet
+        id: release
+        with:
+          version: ${{ inputs.version }}
+          target: ${{ steps.merge.outputs.base-sha }}
+          # A bot token, so the published release triggers deploy-on-release.yml.
+          token: ${{ secrets.GH_BOT_TOKEN }}
+          files: |
+            ${{ steps.zip.outputs.zip-name }}.zip
