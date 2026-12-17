@@ -23,4 +23,5 @@ composer.lock   text -diff
 /.cursor                    export-ignore
 /AGENTS.md                  export-ignore
 /CLAUDE.md                  export-ignore
+/RELEASES.md                export-ignore
 /jest.config.js             export-ignore

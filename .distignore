@@ -46,5 +46,6 @@ diffcs.txt
 phpcs.json
 changelog/
 AGENTS.md
+RELEASES.md
 CLAUDE.md
 jest.config.js
