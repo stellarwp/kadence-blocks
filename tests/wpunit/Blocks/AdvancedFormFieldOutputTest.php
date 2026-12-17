@@ -1,5 +1,7 @@
 <?php
 
+declare( strict_types=1 );
+
 namespace Tests\wpunit\Blocks;
 
 use Generator;
@@ -27,12 +29,16 @@ class AdvancedFormFieldOutputTest extends KadenceBlocksTestCase {
 	/**
 	 * Formatted text the editor allows.
 	 *
+	 * @since 3.9.5
+	 *
 	 * @var string
 	 */
 	private const FORMATTED = '<strong>Agree</strong> to the <a href="https://example.com/terms">terms</a>';
 
 	/**
 	 * Markup the field text must not keep.
+	 *
+	 * @since 3.9.5
 	 *
 	 * @var string
 	 */

@@ -1,5 +1,7 @@
 <?php
 
+declare( strict_types=1 );
+
 namespace Tests\wpunit\AdvancedForm;
 
 use Codeception\TestCase\WPTestCase;
@@ -13,8 +15,20 @@ use WP_REST_Server;
  */
 class AdvancedFormMessagesTest extends WPTestCase {
 
+	/**
+	 * A message carrying script and a formatting tag the editor allows.
+	 *
+	 * @since 3.9.5
+	 *
+	 * @var string
+	 */
 	private const SCRIPT_MESSAGE = '<img src="x" onerror="alert(1)"><strong>Thanks</strong><script>alert(2)</script>';
 
+	/**
+	 * Starts a fresh REST server for each test.
+	 *
+	 * @return void
+	 */
 	protected function setUp(): void {
 		parent::setUp();
 
@@ -23,6 +37,11 @@ class AdvancedFormMessagesTest extends WPTestCase {
 		do_action( 'rest_api_init', $wp_rest_server );
 	}
 
+	/**
+	 * Discards the REST server.
+	 *
+	 * @return void
+	 */
 	protected function tearDown(): void {
 		global $wp_rest_server;
 		$wp_rest_server = null;
@@ -30,6 +49,11 @@ class AdvancedFormMessagesTest extends WPTestCase {
 		parent::tearDown();
 	}
 
+	/**
+	 * An editor without the unfiltered_html capability cannot save script in the form messages.
+	 *
+	 * @return void
+	 */
 	public function test_editor_without_unfiltered_html_cannot_save_script_in_messages(): void {
 		$editor = self::factory()->user->create_and_get( [ 'role' => 'editor' ] );
 		$editor->add_cap( 'unfiltered_html', false );
@@ -45,6 +69,11 @@ class AdvancedFormMessagesTest extends WPTestCase {
 		}
 	}
 
+	/**
+	 * An administrator's form messages are saved as written.
+	 *
+	 * @return void
+	 */
 	public function test_administrator_messages_are_saved_as_written(): void {
 		$admin = self::factory()->user->create_and_get( [ 'role' => 'administrator' ] );
 		if ( is_multisite() ) {
@@ -58,6 +87,11 @@ class AdvancedFormMessagesTest extends WPTestCase {
 		$this->assertSame( self::SCRIPT_MESSAGE, $messages['success'] );
 	}
 
+	/**
+	 * Non-string form messages are dropped when the messages are saved.
+	 *
+	 * @return void
+	 */
 	public function test_non_string_messages_are_dropped(): void {
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
 		$form_id = self::factory()->post->create( [ 'post_type' => 'kadence_form' ] );
@@ -74,6 +108,11 @@ class AdvancedFormMessagesTest extends WPTestCase {
 		$this->assertSame( [ 'success' => 'Thanks' ], get_post_meta( $form_id, '_kad_form_messages', true ) );
 	}
 
+	/**
+	 * Form messages saved before the fix are filtered when they are sent with a submission response.
+	 *
+	 * @return void
+	 */
 	public function test_submission_messages_are_filtered_when_sent(): void {
 		$get_messages = new ReflectionMethod( KB_Ajax_Advanced_Form::class, 'get_messages' );
 		$get_messages->setAccessible( true );
@@ -98,6 +137,8 @@ class AdvancedFormMessagesTest extends WPTestCase {
 
 	/**
 	 * Creates a form through the REST API, the way the block editor saves it, and returns the stored messages.
+	 *
+	 * @return array<string, string>
 	 */
 	private function save_messages_through_rest(): array {
 		$request = new WP_REST_Request( 'POST', '/wp/v2/kadence_form' );

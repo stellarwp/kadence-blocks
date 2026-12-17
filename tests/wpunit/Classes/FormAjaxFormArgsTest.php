@@ -1,4 +1,7 @@
 <?php
+
+declare( strict_types=1 );
+
 // cspell:ignore COOKIEHASH phpass postpass .
 
 namespace Tests\wpunit\Classes;
