@@ -485,13 +485,15 @@ class KB_Ajax_Form {
 				$value = ( is_array( $value ) ? sanitize_text_field( implode( ', ', $value ) ) : sanitize_text_field( $value ) );
 				break;
 			case 'url':
-				$value = esc_url_raw( trim( $value ) );
+				// A request can send an array (kb_field_N[]=x). trim() throws a TypeError on PHP 8, so treat any non-string as empty.
+				$value = is_string( $value ) ? esc_url_raw( trim( $value ) ) : '';
 				break;
 			case 'textarea':
 				$value = sanitize_textarea_field( $value );
 				break;
 			case 'email':
-				$value = sanitize_email( trim( $value ) );
+				// Same as the url field: a non-string value is treated as empty.
+				$value = is_string( $value ) ? sanitize_email( trim( $value ) ) : '';
 				break;
 			case 'accept':
 				$value = esc_html__( 'Accept', 'kadence-blocks' );
