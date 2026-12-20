@@ -5,6 +5,7 @@
 namespace Tests\wpunit\AdvancedForm;
 
 use Codeception\TestCase\WPTestCase;
+use Generator;
 use KB_Ajax_Advanced_Form;
 use WP_Filesystem_Direct;
 
@@ -384,6 +385,134 @@ class AdvancedFormAjaxTest extends WPTestCase {
 		$this->assertSame( $original, $content );
 	}
 
+	/**
+	 * A url or email value sent as an array is treated as empty instead of throwing a TypeError.
+	 *
+	 * @dataProvider arrayValueFieldTypeProvider
+	 *
+	 * @param string $type The field type.
+	 *
+	 * @return void
+	 */
+	public function testArrayValueForUrlAndEmailFieldsIsTreatedAsEmpty( string $type ): void {
+		$mockedForm = $this->getMockBuilder( KB_Ajax_Advanced_Form::class )
+		                   ->onlyMethods( [ 'process_bail' ] )
+		                   ->getMock();
+
+		$fields = [
+			[
+				'inputName' => 'field1',
+				'uniqueID'  => 1,
+				'type'      => $type,
+			],
+		];
+		$_POST  = [
+			'field1' => [ 'a', 'b' ],
+		];
+
+		$mockedForm->expects( $this->never() )->method( 'process_bail' );
+
+		$processed_fields = $mockedForm->process_fields( $fields );
+
+		$this->assertSame( '', $processed_fields[0]['value'] );
+	}
+
+	/**
+	 * A required url or email field whose value is sent as an array fails as a missing required field.
+	 *
+	 * @dataProvider arrayValueFieldTypeProvider
+	 *
+	 * @param string $type The field type.
+	 *
+	 * @return void
+	 */
+	public function testArrayValueForRequiredUrlAndEmailFieldsFailsAsMissing( string $type ): void {
+		$mockedForm = $this->getMockBuilder( KB_Ajax_Advanced_Form::class )
+		                   ->onlyMethods( [ 'process_bail' ] )
+		                   ->getMock();
+
+		$fields = [
+			[
+				'inputName' => 'field1',
+				'uniqueID'  => 1,
+				'type'      => $type,
+				'required'  => true,
+			],
+		];
+		$_POST  = [
+			'field1' => [ 'a' ],
+		];
+
+		$mockedForm->expects( $this->once() )
+		           ->method( 'process_bail' )->with(
+				$this->equalTo( 'Submission Failed' ),
+				$this->equalTo( 'Missing a required field' )
+			);
+
+		$mockedForm->process_fields( $fields );
+	}
+
+	/**
+	 * A normal string value for a url or email field is still sanitized as before.
+	 *
+	 * @dataProvider stringValueFieldTypeProvider
+	 *
+	 * @param string $type     The field type.
+	 * @param string $value    The submitted value.
+	 * @param string $expected The expected sanitized value.
+	 *
+	 * @return void
+	 */
+	public function testStringValueForUrlAndEmailFieldsIsStillSanitized( string $type, string $value, string $expected ): void {
+		$mockedForm = $this->getMockBuilder( KB_Ajax_Advanced_Form::class )
+		                   ->onlyMethods( [ 'process_bail' ] )
+		                   ->getMock();
+
+		$fields = [
+			[
+				'inputName' => 'field1',
+				'uniqueID'  => 1,
+				'type'      => $type,
+			],
+		];
+		$_POST  = [
+			'field1' => $value,
+		];
+
+		$mockedForm->expects( $this->never() )->method( 'process_bail' );
+
+		$processed_fields = $mockedForm->process_fields( $fields );
+
+		$this->assertSame( $expected, $processed_fields[0]['value'] );
+	}
+
+	/**
+	 * Field types whose sanitizer calls trim() on the submitted value.
+	 *
+	 * @return Generator
+	 */
+	public function arrayValueFieldTypeProvider(): Generator {
+		yield 'email' => [ 'type' => 'email' ];
+		yield 'url' => [ 'type' => 'url' ];
+	}
+
+	/**
+	 * Url and email values with surrounding whitespace and their sanitized result.
+	 *
+	 * @return Generator
+	 */
+	public function stringValueFieldTypeProvider(): Generator {
+		yield 'email is trimmed' => [
+			'type'     => 'email',
+			'value'    => '  person@example.com ',
+			'expected' => 'person@example.com',
+		];
+		yield 'url is trimmed' => [
+			'type'     => 'url',
+			'value'    => ' https://example.com/page ',
+			'expected' => 'https://example.com/page',
+		];
+	}
 	protected function setUp(): void {
 		parent::setUp();
 

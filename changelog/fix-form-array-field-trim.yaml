@@ -1,0 +1,4 @@
+significance: patch
+type: fix
+entry: Fixed a fatal error when a form submission sent an array as the value of an email or URL field.
+timestamp: 2026-12-10T05:00:00.000Z
