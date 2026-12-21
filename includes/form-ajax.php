@@ -797,9 +797,10 @@ class KB_Ajax_Form {
 	/**
 	 * Whether the post can be used as a form source.
 	 *
-	 * Published posts qualify, as do private posts the current user can read. Any post password must have been entered.
+	 * Only published posts qualify, and any post password must have been entered.
 	 *
 	 * @since 3.9.5
+	 * @since TBD Private posts no longer qualify.
 	 *
 	 * @param WP_Post|null $post The post.
 	 *
@@ -810,10 +811,6 @@ class KB_Ajax_Form {
 	private function is_viewable( ?WP_Post $post ): bool {
 		if ( ! $post instanceof WP_Post || post_password_required( $post ) ) {
 			return false;
-		}
-
-		if ( 'private' === $post->post_status ) {
-			return current_user_can( 'read_post', $post->ID );
 		}
 
 		return 'publish' === $post->post_status;

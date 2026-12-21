@@ -62,7 +62,7 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 	}
 
 	/**
-	 * A private post is refused for visitors who cannot read it.
+	 * A private post is refused for every viewer, including users who can read it.
 	 *
 	 * @dataProvider privatePostViewerProvider
 	 *
@@ -70,7 +70,7 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 	 *
 	 * @return void
 	 */
-	public function testPrivatePostIsRefusedWhenViewerCannotReadIt( ?string $role ): void {
+	public function testPrivatePostIsRefusedForEveryViewer( ?string $role ): void {
 		$post_id = self::factory()->post->create(
 			[
 				'post_content' => self::FORM_BLOCK,
@@ -86,23 +86,26 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 	}
 
 	/**
-	 * A private post is read for users who can read it.
+	 * A scheduled post is refused until it is published.
 	 *
 	 * @return void
 	 */
-	public function testPrivatePostReturnsFormArgsWhenViewerCanReadIt(): void {
+	public function testScheduledPostIsRefused(): void {
+		$date    = gmdate( 'Y-m-d H:i:s', time() + MONTH_IN_SECONDS );
 		$post_id = self::factory()->post->create(
 			[
-				'post_content' => self::FORM_BLOCK,
-				'post_status'  => 'private',
+				'post_content'  => self::FORM_BLOCK,
+				'post_status'   => 'future',
+				'post_date'     => $date,
+				'post_date_gmt' => $date,
 			]
 		);
 
-		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+		$this->assertSame( 'future', get_post_status( $post_id ) );
 
-		$form_args = $this->get_form_args( $post_id );
+		$this->expectException( RuntimeException::class );
 
-		$this->assertSame( 'contact', $form_args['uniqueID'] );
+		$this->get_form_args( $post_id );
 	}
 
 	/**
@@ -188,7 +191,7 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 	}
 
 	/**
-	 * Viewers who cannot read a private post.
+	 * Viewers of a private post.
 	 *
 	 * @return Generator
 	 */
@@ -196,6 +199,8 @@ class FormAjaxFormArgsTest extends KadenceBlocksTestCase {
 		yield 'logged out' => [ 'role' => null ];
 		yield 'subscriber' => [ 'role' => 'subscriber' ];
 		yield 'contributor' => [ 'role' => 'contributor' ];
+		yield 'editor' => [ 'role' => 'editor' ];
+		yield 'administrator' => [ 'role' => 'administrator' ];
 	}
 
 	/**

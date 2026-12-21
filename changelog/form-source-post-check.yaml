@@ -1,0 +1,4 @@
+significance: patch
+type: security
+entry: Restricted which posts can supply the settings for a Form block submission.
+timestamp: 2026-12-21T16:55:46.582Z
