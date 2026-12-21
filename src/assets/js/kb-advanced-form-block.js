@@ -502,6 +502,22 @@
 
 			return body.innerHTML;
 		},
+		/**
+		 * Checks that a redirect goes to a web page or a relative address.
+		 *
+		 * @param {string} url The redirect address.
+		 *
+		 * @since TBD
+		 *
+		 * @return {boolean} Whether the visitor may be sent to the address.
+		 */
+		isSafeRedirect(url) {
+			try {
+				return ['http:', 'https:'].includes(new URL(url, window.location.href).protocol);
+			} catch (error) {
+				return false;
+			}
+		},
 		createElementFromHTML(htmlString) {
 			const div = document.createElement('div');
 			div.innerHTML = window.kadenceAdvancedForm.strip_tags(htmlString, '<div><a><b><i><u><p><ol><ul><li>');
@@ -564,7 +580,7 @@
 							// Dispatch the event.
 							window.document.body.dispatchEvent(event);
 							window.kadenceAdvancedForm.event('submitted', form);
-							if (response.redirect) {
+							if (response.redirect && window.kadenceAdvancedForm.isSafeRedirect(response.redirect)) {
 								window.location.replace(response.redirect);
 							} else {
 								// Insert visual message

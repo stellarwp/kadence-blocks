@@ -7,6 +7,22 @@ jQuery(function ($) {
 		init() {
 			$('form.kb-form').on('submit', this.submit);
 		},
+		/**
+		 * Checks that a redirect goes to a web page or a relative address.
+		 *
+		 * @param {string} url The redirect address.
+		 *
+		 * @since TBD
+		 *
+		 * @return {boolean} Whether the visitor may be sent to the address.
+		 */
+		isSafeRedirect(url) {
+			try {
+				return ['http:', 'https:'].includes(new URL(url, window.location.href).protocol);
+			} catch (error) {
+				return false;
+			}
+		},
 		submit(e) {
 			e.preventDefault();
 			$('body').trigger('kb-form-start-submit', $(this));
@@ -28,7 +44,7 @@ jQuery(function ($) {
 				$.post(kadence_blocks_form_params.ajaxurl, form_data, function (res) {
 					if (res.success) {
 						$('body').trigger('kb-form-success', res);
-						if (res.redirect) {
+						if (res.redirect && kadence_blocks_form.isSafeRedirect(res.redirect)) {
 							window.location = res.redirect;
 						} else {
 							form.after(res.html);

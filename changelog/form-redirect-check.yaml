@@ -1,0 +1,5 @@
+significance: patch
+type: security
+entry: Restricted where Form and Advanced Form blocks can send visitors after a
+  submit.
+timestamp: 2026-12-21T16:18:18.254Z

@@ -390,6 +390,22 @@
 			});
 		},
 		/**
+		 * Checks that a redirect goes to a web page or a relative address.
+		 *
+		 * @param {string} url The redirect address.
+		 *
+		 * @since TBD
+		 *
+		 * @return {boolean} Whether the visitor may be sent to the address.
+		 */
+		isSafeRedirect(url) {
+			try {
+				return ['http:', 'https:'].includes(new URL(url, window.location.href).protocol);
+			} catch (error) {
+				return false;
+			}
+		},
+		/**
 		 * Posts the form data and renders the response.
 		 *
 		 * @param {HTMLFormElement}  form         The form being submitted.
@@ -416,7 +432,7 @@
 						});
 						// Dispatch the event.
 						window.document.body.dispatchEvent(event);
-						if (response.redirect) {
+						if (response.redirect && window.kadenceForm.isSafeRedirect(response.redirect)) {
 							waitingForRedirect = true;
 							window.location = response.redirect;
 						} else {

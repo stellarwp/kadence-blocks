@@ -1,5 +1,5 @@
 /* eslint-env jest */
-// cSpell:ignore grecaptcha
+// cSpell:ignore grecaptcha msgbox
 /**
  * Tests for the classic Form block front-end script's reCAPTCHA v3 token handling.
  */
@@ -176,5 +176,87 @@ describe('kb-form-block reCAPTCHA v3', () => {
 
 		expect(grecaptcha.execute).not.toHaveBeenCalled();
 		expect(sent).toHaveLength(0);
+	});
+});
+
+/**
+ * Render a classic form, load the script, submit it, and answer the request with a successful response.
+ *
+ * @param {string} redirect The redirect the server sends back.
+ *
+ * @since TBD
+ *
+ * @return {Promise<Object>} The location object that was replaced for the test.
+ */
+async function submitWithRedirect(redirect) {
+	document.body.innerHTML = `
+		<form class="kb-form">
+			<input type="text" name="kb_field_0" data-type="text" data-required="yes" value="Jane" />
+			<button type="submit" class="kb-forms-submit">Submit</button>
+		</form>`;
+
+	window.XMLHttpRequest = jest.fn().mockImplementation(() => {
+		const request = {
+			open: jest.fn(),
+			setRequestHeader: jest.fn(),
+			send() {
+				request.status = 200;
+				request.response = JSON.stringify({
+					success: true,
+					redirect,
+					html: '<div class="kadence-blocks-form-message kadence-blocks-form-success">Thanks</div>',
+				});
+				request.onload();
+			},
+		};
+		return request;
+	});
+	window.kadence_blocks_form_params = { ajaxurl: '/wp-admin/admin-ajax.php', nonce: 'nonce' };
+
+	const original = window.location;
+	delete window.location;
+	const placeholder = { href: 'http://localhost/' };
+	window.location = placeholder;
+	jest.isolateModules(() => require(SCRIPT));
+
+	await submit(document.querySelector('form'));
+
+	return { placeholder, original };
+}
+
+describe('kb-form-block redirect', () => {
+	let original;
+
+	afterEach(() => {
+		window.location = original;
+		delete window.kadenceForm;
+		delete window.kadence_blocks_form_params;
+	});
+
+	it.each([
+		['https', 'https://example.test/thanks/'],
+		['another site', 'http://other.example.test/page?x=1#y'],
+		['path from the site root', '/thank-you/'],
+		['path without a leading slash', 'thank-you/'],
+	])('sends the visitor to an allowed redirect: %s', async (name, redirect) => {
+		const result = await submitWithRedirect(redirect);
+		original = result.original;
+
+		expect(window.location).toBe(redirect);
+	});
+
+	it.each([
+		['javascript', 'javascript:alert(1)'],
+		['mixed case javascript', 'JaVaScRiPt:alert(1)'],
+		['javascript with a tab in the scheme', 'java\tscript:alert(1)'],
+		['javascript after a space', '  javascript:alert(1)'],
+		['data', 'data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=='],
+		['vbscript', 'vbscript:msgbox(1)'],
+	])('ignores a redirect that is not a web page: %s', async (name, redirect) => {
+		const result = await submitWithRedirect(redirect);
+		original = result.original;
+
+		expect(window.location).toBe(result.placeholder);
+		expect(document.querySelector('.kadence-blocks-form-success')).not.toBeNull();
 	});
 });

@@ -11,6 +11,7 @@
  */
 
 use KadenceWP\KadenceBlocks\enshrined\svgSanitize\Sanitizer;
+use KadenceWP\KadenceBlocks\Utils\Redirect_Url;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -218,7 +219,7 @@ class KB_Ajax_Advanced_Form {
 					break;
 				case 'redirect':
 					if ( isset( $form_args['attributes']['redirect'] ) && ! empty( trim( $form_args['attributes']['redirect'] ) ) ) {
-						self::$redirect = apply_filters( 'kadence_blocks_advanced_form_redirect', trim( $form_args['attributes']['redirect'] ), $form_args, $processed_fields, $post_id );
+						self::$redirect = Redirect_Url::sanitize( apply_filters( 'kadence_blocks_advanced_form_redirect', trim( $form_args['attributes']['redirect'] ), $form_args, $processed_fields, $post_id ) );
 					}
 					break;
 				case 'mailerlite':
