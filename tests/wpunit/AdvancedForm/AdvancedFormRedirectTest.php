@@ -155,7 +155,7 @@ class AdvancedFormRedirectTest extends WPTestCase {
 	 * @return mixed
 	 */
 	private function get_saved_redirect() {
-		return ( new ReflectionProperty( KB_Ajax_Advanced_Form::class, 'redirect' ) )->getValue();
+		return $this->get_redirect_property()->getValue();
 	}
 
 	/**
@@ -166,6 +166,19 @@ class AdvancedFormRedirectTest extends WPTestCase {
 	 * @return void
 	 */
 	private function set_saved_redirect( $redirect ): void {
-		( new ReflectionProperty( KB_Ajax_Advanced_Form::class, 'redirect' ) )->setValue( null, $redirect );
+		$this->get_redirect_property()->setValue( null, $redirect );
+	}
+
+	/**
+	 * Gets the handler's private redirect property.
+	 *
+	 * @return ReflectionProperty
+	 */
+	private function get_redirect_property(): ReflectionProperty {
+		$property = new ReflectionProperty( KB_Ajax_Advanced_Form::class, 'redirect' );
+		// PHP 7.4 and 8.0 refuse to read a private property without this.
+		$property->setAccessible( true );
+
+		return $property;
 	}
 }
