@@ -510,9 +510,9 @@
 			return div.firstChild;
 		},
 		extractTextFromHTML(htmlString) {
-			const div = document.createElement('div');
-			div.innerHTML = htmlString;
-			return div.textContent || div.innerText || '';
+			// Parse in an inert document so images and event handlers in the HTML never load or run.
+			const body = new DOMParser().parseFromString(htmlString || '', 'text/html').body;
+			return body.textContent || '';
 		},
 		submit(e, form) {
 			e.preventDefault();

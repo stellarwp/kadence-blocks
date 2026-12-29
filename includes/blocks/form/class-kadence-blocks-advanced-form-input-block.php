@@ -7,6 +7,8 @@
  * cSpell:ignore unslash
  */
 
+use KadenceWP\KadenceBlocks\Utils\Cast;
+
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -114,14 +116,15 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	/**
 	 * Add the label to the HTML response if it should be shown
 	 *
-	 * @param $attributes array
+	 * @param array<string, mixed> $attributes The field attributes.
 	 *
-	 * @return void
+	 * @return string The label HTML.
 	 */
 	public function field_label( $attributes ) {
-		$html = '';
-		if ( ! empty( $this->get_label( $attributes ) ) && ( ! isset( $attributes['showLabel'] ) || ( isset( $attributes['showLabel'] ) && $attributes['showLabel'] ) ) ) {
-			$html .= '<label class="' . self::LABEL_CLASS_NAME . '" for="' . esc_attr( $this->field_id( $attributes ) ) . '">' . $this->get_label( $attributes );
+		$html  = '';
+		$label = wp_kses_post( $this->get_label( $attributes ) );
+		if ( '' !== $label && ( ! isset( $attributes['showLabel'] ) || $attributes['showLabel'] ) ) {
+			$html .= '<label class="' . self::LABEL_CLASS_NAME . '" for="' . esc_attr( $this->field_id( $attributes ) ) . '">' . $label;
 
 			if ( ! empty( $attributes['required'] ) && $attributes['required'] ) {
 				$html .= '<span class="' . self::REQUIRED_CLASS_NAME . '">*</span>';
@@ -134,22 +137,23 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	/**
 	 * Add the label to the HTML response if it should be shown
 	 *
-	 * @param $attributes array
+	 * @param array<string, mixed> $attributes The field attributes.
 	 *
-	 * @return void
+	 * @return string The legend HTML.
 	 */
 	public function field_legend( $attributes ) {
-		$html = '';
-		if ( ! empty( $this->get_label( $attributes ) ) && ( ! isset( $attributes['showLabel'] ) || ( isset( $attributes['showLabel'] ) && $attributes['showLabel'] ) ) ) {
-			$html .= '<legend class="' . self::LABEL_CLASS_NAME . '">' . $this->get_label( $attributes );
+		$html  = '';
+		$label = wp_kses_post( $this->get_label( $attributes ) );
+		if ( '' !== $label && ( ! isset( $attributes['showLabel'] ) || $attributes['showLabel'] ) ) {
+			$html .= '<legend class="' . self::LABEL_CLASS_NAME . '">' . $label;
 
 			if ( ! empty( $attributes['required'] ) && $attributes['required'] ) {
 				$html .= '<span class="' . self::REQUIRED_CLASS_NAME . '">*</span>';
 			}
 
 			$html .= '</legend>';
-		} elseif ( ! empty( $this->get_label( $attributes ) ) ) {
-			$html .= '<legend class="screen-reader-text">' . $this->get_label( $attributes ) . '</legend>';
+		} elseif ( '' !== $label ) {
+			$html .= '<legend class="screen-reader-text">' . $label . '</legend>';
 		}
 		return $html;
 	}
@@ -192,15 +196,15 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	/**
 	 * Generate the aria-describedby attribute
 	 *
-	 * @param $block
+	 * @param array<string, mixed> $attributes The field attributes.
 	 *
-	 * @return string
+	 * @return string The aria description HTML.
 	 */
 	public function field_aria_label( $attributes ) {
 
 		if ( ! empty( $attributes['ariaDescription'] ) ) {
 			$form_id = ! empty( $attributes['formID'] ) ? $attributes['formID'] : '';
-			return '<span id="aria-describe' . esc_attr( $form_id ) . esc_attr( $attributes['uniqueID'] ) . '" class="kb-form-aria-describe screen-reader-text">' . $attributes['ariaDescription'] . '</span>';
+			return '<span id="aria-describe' . esc_attr( Cast::to_string( $form_id ) ) . esc_attr( Cast::to_string( $attributes['uniqueID'] ) ) . '" class="kb-form-aria-describe screen-reader-text">' . esc_html( Cast::to_string( $attributes['ariaDescription'] ) ) . '</span>';
 		}
 
 		return '';
@@ -229,7 +233,7 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	 * @since 3.2.19
 	 * @since 3.9.1.1 Improved handling of default values.
 	 *
-	 * @param array{defaultValue?: string, defaultParameter?: string} $attributes The block attributes.
+	 * @param array<string, mixed> $attributes The block attributes.
 	 *
 	 * @return string The default value.
 	 */
@@ -362,7 +366,7 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	/**
 	 * Get any additional attributes to be applied to the form <input /> element
 	 *
-	 * @param array $attributes The block attributes.
+	 * @param array<string, mixed> $attributes The block attributes.
 	 *
 	 * @return string
 	 */
@@ -376,7 +380,7 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	/**
 	 * Get any additional attributes to be applied to the form <fieldset /> element
 	 *
-	 * @param array $attributes The block attributes.
+	 * @param array<string, mixed> $attributes The block attributes.
 	 *
 	 * @return string
 	 */
@@ -406,14 +410,14 @@ class Kadence_Blocks_Advanced_Form_Input_Block extends Kadence_Blocks_Abstract_B
 	 *
 	 * @since 3.9.1.1
 	 *
-	 * @param array{defaultValue?: string, defaultParameter?: string} $attributes The block attributes.
+	 * @param array<string, mixed> $attributes The block attributes.
 	 *
 	 * @return string The default value.
 	 */
 	protected function get_raw_default( $attributes ): string {
 		$default = '';
 		if ( isset( $attributes['defaultValue'] ) && $attributes['defaultValue'] !== '' ) {
-			$default = do_shortcode( $attributes['defaultValue'] );
+			$default = do_shortcode( Cast::to_string( $attributes['defaultValue'] ) );
 		}
 
 		if ( ! empty( $attributes['defaultParameter'] ) ) {

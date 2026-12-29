@@ -3,8 +3,8 @@ Contributors: britner, oakesjosh, woodardmc, ghernkadence
 Tags: gutenberg, blocks, page builder, editor, gutenberg blocks
 Donate link: https://www.kadencewp.com/about-us/
 Requires at least: 6.6
-Tested up to: 7.1
-Stable tag: 3.9.4
+Tested up to: 7.2
+Stable tag: 3.9.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -168,6 +168,14 @@ Please report security bugs found in the source code of the Kadence Blocks plugi
 Please report security bugs found in the Kadence Blocks plugin's source code through the Patchstack Vulnerability Disclosure Program https://patchstack.com/database/vdp/kadence-blocks. The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
 == Changelog ==
+
+= 3.9.5 =
+Release Date: 17th December 2026
+* Security: Improved how Advanced Form messages are saved and shown.
+* Security: Hardened the rendering of the Advanced Form block.
+* Security: Strengthened the checks applied to Form block submissions. Props to AJA for reporting.
+* Security: Improved how the Vector block loads its content.
+* Fix: Fixed the crop tool on the Image (Adv) block on WordPress 7.0 and later, where dragging and zooming did not move the image because the crop area opened without a height.
 
 = 3.9.4 =
 Release Date: 14th December 2026
