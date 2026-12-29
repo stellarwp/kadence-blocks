@@ -1,6 +1,11 @@
 # The name of the Github Action that displays in github.com/<username>/<repo>/actions
 name: Deploy to WordPress.org Repository
 
+# For a release a person publishes by hand on GitHub: that fires the `released` event below. A
+# release made by the release dashboard does not use this file. release.yml publishes it with the
+# default token, which starts no `release` workflow, and deploys to WordPress.org in its own
+# `deploy` job. Keep the two builds in step when one changes.
+
 # Here we can define the events "on" which the action should be triggered.
 on:
 

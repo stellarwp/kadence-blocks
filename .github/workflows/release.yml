@@ -5,9 +5,11 @@ name: Release
 # plugin's own build (composer, Strauss, bun), and publishes the GitHub release for the version with
 # the zip attached. There is no `develop` branch to merge back into.
 #
-# Publishing the release with the GH_BOT_TOKEN, not the default token, is deliberate: a release made
-# with the default token triggers no `release` workflow, and deploy-on-release.yml (the WordPress.org
-# deploy) runs on the `released` event. Distribution to WordPress.org stays in that workflow.
+# The WordPress.org deploy is the `deploy` job of this same workflow, after the release is
+# published, so one dashboard run covers the whole release and a failed WordPress.org deploy shows
+# on it. The release is published with the default token, which starts no `release` workflow, so
+# deploy-on-release.yml does not deploy a second time. That file stays for a release a person
+# publishes by hand on GitHub; see its header.
 #
 # The inputs are what the release dashboard sends for the deploy step: `branch` and `version`.
 #
@@ -33,12 +35,12 @@ on:
         type: string
         default: ubuntu-24.04
 
-# One deploy at a time for the whole repository, not one per release. Two releases prepared with the
-# same version would otherwise merge side by side, and the second would land its changes under a
-# version the first has just published. Run one after the other, the second finds the tag published
-# and release-merge refuses it before merging. deploy-on-release.yml runs after the release exists,
-# so it needs no part in this group. GitHub keeps one run waiting per group and cancels it when
-# another arrives; a cancelled deploy is started again.
+# One run at a time for the whole repository, not one per release, and that includes its WordPress.org
+# deploy job: the next release only starts merging once the last one is on WordPress.org. Two
+# releases prepared with the same version would otherwise merge side by side, and the second would
+# land its changes under a version the first has just published. Run one after the other, the second
+# finds the tag published and release-merge refuses it before merging. GitHub keeps one run waiting
+# per group and cancels it when another arrives; a cancelled deploy is started again.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
@@ -49,6 +51,8 @@ permissions:
 jobs:
   release:
     runs-on: ${{ inputs.runs-on }}
+    outputs:
+      release-url: ${{ steps.release.outputs.release-url }}
     permissions:
       contents: write # release-merge writes the merge, release-publish creates the tag and the release
     steps:
@@ -121,12 +125,109 @@ jobs:
           BUN_AUTH_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
 
+      # pup carries on after a failed `@` build step, and .puprc starts both Composer commands with
+      # one. A failed `composer install` or Strauss step would still package a zip without its
+      # prefixed dependencies, kadence-blocks.php requires their autoloader, and an attached zip is
+      # never replaced. This loads two prefixed classes from the zip itself, on the plugin's minimum
+      # PHP, before the release is published.
+      - name: Check the zip loads its bundled dependencies
+        env:
+          ZIP_PATH: ${{ steps.zip.outputs.zip-path }}
+        run: |
+          CHECK_DIR="$RUNNER_TEMP/zip-check"
+          rm -rf "$CHECK_DIR"
+          unzip -q "$ZIP_PATH" -d "$CHECK_DIR"
+          AUTOLOAD="$(find "$CHECK_DIR" -path '*/vendor/vendor-prefixed/autoload.php' | head -n 1)"
+          if [ -z "$AUTOLOAD" ]; then
+            echo "::error::$ZIP_PATH has no vendor/vendor-prefixed/autoload.php, so a build step failed. No release was published."
+            exit 1
+          fi
+          if ! php -r 'require $argv[1]; exit( class_exists( "KadenceWP\\KadenceBlocks\\lucatume\\DI52\\Container" ) && interface_exists( "KadenceWP\\KadenceBlocks\\StellarWP\\ContainerContract\\ContainerInterface" ) ? 0 : 1 );' "$AUTOLOAD"; then
+            echo "::error::$ZIP_PATH can't load its bundled Composer dependencies, so a build step failed. No release was published."
+            exit 1
+          fi
+
+      # Published with the default token on purpose: that starts no `release` workflow, so
+      # deploy-on-release.yml stays quiet and the `deploy` job below is the only WordPress.org deploy.
       - uses: stellarwp/plugin-toolbox/.github/actions/release-publish@d0c4cdaa07537c2f969098ba17cd9bde1a61019a # plugin-toolbox main, no v1 tag yet
         id: release
         with:
           version: ${{ inputs.version }}
           target: ${{ steps.merge.outputs.base-sha }}
-          # A bot token, so the published release triggers deploy-on-release.yml.
-          token: ${{ secrets.GH_BOT_TOKEN }}
           files: |
             ${{ steps.zip.outputs.zip-name }}.zip
+
+  # What deploy-on-release.yml does for a release a person publishes: build the tag, deploy it to
+  # WordPress.org over SVN, attach `kadence-blocks.zip` to the release and tell Slack. It is a job
+  # of this workflow so the dashboard run ends only when WordPress.org has the version. The same
+  # secrets are used, no environment, as in that file.
+  deploy:
+    name: Deploy to WP.org
+    needs: release
+    runs-on: ${{ inputs.runs-on }}
+    permissions:
+      contents: write # attaches kadence-blocks.zip to the release
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/tags/${{ inputs.version }}
+          persist-credentials: false
+
+      - name: Configure Composer token
+        env:
+          GH_BOT_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
+        run: composer config -g github-oauth.github.com "$GH_BOT_TOKEN"
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+
+      - name: Build
+        env:
+          BUN_AUTH_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
+        run: |
+          composer install --no-dev --no-scripts
+          composer run strauss-release
+          # `bun install` runs the root postinstall, which builds the @kadence/*
+          # source packages (bun blocks their own prepare scripts; npm does not).
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: WordPress Plugin Deploy
+        id: svn_deploy
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        with:
+          generate-zip: true
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+
+      # The release already carries the versioned zip from the `release` job; this is the plain
+      # `kadence-blocks.zip` the release has always had, as deploy-on-release.yml attaches it.
+      - name: Attach the plugin zip to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.version }}
+          ZIP_PATH: ${{ steps.svn_deploy.outputs.zip-path }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: gh release upload "$TAG" "${ZIP_PATH}#${REPO_NAME}.zip" --clobber
+
+      - name: Send Slack notification
+        uses: slackapi/slack-github-action@37ebaef184d7626c5f204ab8d3baff4262dd30f0 # v1.27.0
+        with:
+          payload: |
+            {
+              "text": "<!subteam^S07ESK6U6EN|kadencewp-team> 🚀 ${{ github.event.repository.name }} version ${{ inputs.version }} has been released!\n\nView on GitHub: ${{ needs.release.outputs.release-url }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
