@@ -1,4 +1,5 @@
 name: Generate Zip
+# cspell:ignore urlencode
 
 on:
   workflow_call:
@@ -41,6 +42,21 @@ on:
         default: 'no'
         required: false
         type: string
+      prerelease:
+        description: 'Label of a QA build: dev, alpha, beta or rc. Ignored for a production build'
+        default: 'dev'
+        required: false
+        type: string
+      sequence:
+        description: 'Number of a QA build numbered by hand, e.g. 2 for -rc-2. Empty uses the commit timestamp and hash'
+        default: ''
+        required: false
+        type: string
+      expected_version:
+        description: 'When set, the version the files have to hold; a different one fails with VERSION_MISMATCH'
+        default: ''
+        required: false
+        type: string
       php_version:
         description: 'PHP version to use'
         default: '7.4'
@@ -72,7 +88,7 @@ on:
 
 jobs:
   generate-zip:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # The PR status comment needs write access. A caller may only narrow these further, so any
     # workflow calling this one has to grant at least as much.
     permissions:
@@ -161,28 +177,24 @@ jobs:
           sudo mv wp-cli.phar /usr/local/bin/wp
 
       # ------------------------------------------------------------------------------
-      # Pup and filename setup.
+      # Name the zip before the build (pup version and zip name, pre-release suffix for QA builds).
       # ------------------------------------------------------------------------------
-      - name: install pup
-        run: composer -- pup
-
-      - name: get version
-        if: ${{ inputs.production == 'yes' }}
-        run: echo "VERSION=$(composer -- pup get-version)" >> $GITHUB_ENV
-
-      - name: get dev version
-        if: ${{ inputs.production == 'no' }}
-        run: echo "VERSION=$(composer -- pup get-version --dev)" >> $GITHUB_ENV
-
-      - name: get zip name
-        run: echo "ZIP_NAME=$(composer -- pup zip-name ${{ env.VERSION }})" >> $GITHUB_ENV
+      - uses: stellarwp/plugin-toolbox/.github/actions/zip-name@d0c4cdaa07537c2f969098ba17cd9bde1a61019a # plugin-toolbox main, no v1 tag yet
+        id: name
+        with:
+          production: ${{ inputs.production }}
+          prerelease: ${{ inputs.prerelease }}
+          sequence: ${{ inputs.sequence }}
+          expected-version: ${{ inputs.expected_version }}
 
       # ------------------------------------------------------------------------------
       # Try to find zip on s3 service.
       # ------------------------------------------------------------------------------
       - name: Check if zip already exists
         uses: the-events-calendar/action-s3-utility@main
-        if: ${{ inputs.production == 'no' }}
+        # An alpha, beta or rc build always builds: the release dashboard links the artifact of the run
+        # itself, and a run that skipped the build would have none.
+        if: ${{ inputs.production == 'no' && steps.name.outputs.prerelease == 'dev' }}
         id: s3_zip_exists
         continue-on-error: true
         env:
@@ -192,7 +204,7 @@ jobs:
           S3_REGION: ${{ secrets.S3_REGION }}
           S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
           COMMAND: exists
-          FILE: "${{ env.ZIP_NAME }}.zip"
+          FILE: "${{ steps.name.outputs.zip-name }}.zip"
 
       # ------------------------------------------------------------------------------
       # Prepare our cache directories.
@@ -214,37 +226,34 @@ jobs:
       # ------------------------------------------------------------------------------
       # Build and zip.
       # ------------------------------------------------------------------------------
-      - name: pup build with composer auth
+      # `pup build` (composer, Strauss, bun), `pup check`, `pup i18n` and `pup package`, as one action.
+      # `pup check` is strict for a production build and runs with --dev for a QA build. A caller's
+      # additional_commands run after the build, before the check, i18n and the package.
+      - name: Build and package the zip
+        id: pup_package
         if: steps.s3_zip_exists.outcome != 'success'
+        uses: stellarwp/plugin-toolbox/.github/actions/release-zip@d0c4cdaa07537c2f969098ba17cd9bde1a61019a # plugin-toolbox main, no v1 tag yet
+        with:
+          version: ${{ steps.name.outputs.version }}
+          production: ${{ inputs.production }}
+          # Strict `pup check` only for a production build, as before: a QA build (a PR) can legitimately
+          # hold `@since TBD`, and .puprc makes that an error even with --dev.
+          check: ${{ inputs.production == 'yes' && inputs.check || 'no' }}
+          i18n: ${{ inputs.i18n }}
+          after-build: ${{ inputs.additional_commands }}
+          # The pup that named the zip packages it.
+          pup-version: ${{ steps.name.outputs.pup-release }}
         env:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.COMPOSER_TOKEN }}"}}'
           NODE_AUTH_TOKEN: ${{ secrets.GH_BOT_TOKEN  }}
           BUN_AUTH_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
-        run: composer -- pup build
-
-      - name: pup check
-        if: steps.s3_zip_exists.outcome != 'success' && inputs.production == 'yes' && inputs.check == 'yes'
-        run: composer -- pup check
-
-      - name: Run additional_commands
-        if: steps.s3_zip_exists.outcome != 'success' && inputs.additional_commands != ''
-        run: ${{ inputs.additional_commands }}
-
-      - name: pup i18n
-        if: steps.s3_zip_exists.outcome != 'success' && inputs.i18n == 'yes'
-        run: composer -- pup i18n
-
-      - name: pup package
-        id: pup_package
-        if: steps.s3_zip_exists.outcome != 'success'
-        run:  composer -- pup package ${{ env.VERSION }}
 
       - name: Create the zip_files folder
         if: steps.s3_zip_exists.outcome != 'success'
         run: |
           mkdir zip_files
-          cp ${{ env.ZIP_NAME }}.zip zip_files
+          cp "${{ steps.pup_package.outputs.zip-path }}" zip_files
       # ------------------------------------------------------------------------------
       # Store zip on s3 service.
       # ------------------------------------------------------------------------------
@@ -284,7 +293,7 @@ jobs:
                 "step": "installPlugin",
                 "pluginData": {
                   "resource": "url",
-                  "url": "https://evnt.is/test.zip?file=${{ env.ZIP_NAME }}.zip"
+                  "url": "https://evnt.is/test.zip?file=${{ steps.name.outputs.zip-name }}.zip"
                 },
                 "options": {
                   "activate": true
@@ -348,7 +357,7 @@ jobs:
 
             ![Build timestamp](${{ steps.timestamp.outputs.badge }})
 
-            - 💾 [Download zip](https://evnt.is/test.zip?file=${{ env.ZIP_NAME }}.zip)
+            - 💾 [Download zip](https://evnt.is/test.zip?file=${{ steps.name.outputs.zip-name }}.zip)
             - 🛝 [Test in WordPress Playground](${{ steps.create_playground_url.outputs.url }})
 
 
@@ -357,14 +366,26 @@ jobs:
       # ------------------------------------------------------------------------------
       - name: Trigger Slack message
         if: inputs.slack_channel && inputs.slack_thread
+        env:
+          SLACK_CHANNEL: ${{ inputs.slack_channel }}
+          SLACK_THREAD: ${{ inputs.slack_thread }}
+          ZIP_NAME: ${{ steps.name.outputs.zip-name }}
+          JENKINS_SECRET: ${{ secrets.JENKINS_SECRET }}
         run: |
-          curl -X GET "https://utility.theeventscalendar.com/slack-message.php?channel=${{ inputs.slack_channel }}&thread=${{ inputs.slack_thread }}&file=${{ env.ZIP_NAME }}.zip&secret=${{ secrets.JENKINS_SECRET }}&url=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          curl -G "https://utility.theeventscalendar.com/slack-message.php" \
+            --data-urlencode "channel=$SLACK_CHANNEL" \
+            --data-urlencode "thread=$SLACK_THREAD" \
+            --data-urlencode "file=${ZIP_NAME}.zip" \
+            --data-urlencode "secret=$JENKINS_SECRET" \
+            --data-urlencode "url=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
       # ------------------------------------------------------------------------------
       # Upload the artifact if it is a workflow dispatch.
       # ------------------------------------------------------------------------------
       - name: Upload plugin artifact
         if: steps.pup_package.outcome == 'success' && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ${{ env.ZIP_NAME }}
-          path: .pup-zip
+          path: ${{ steps.pup_package.outputs.zip-path }}
+          # The zip as pup made it, not zipped again on download; the artifact is named after the file.
+          archive: false
+          retention-days: 30

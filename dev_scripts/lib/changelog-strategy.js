@@ -100,6 +100,13 @@ module.exports = {
 		return match ? match[1].trim() : undefined;
 	},
 
+	// The newest version already in the changelog: the first "= x.y.z =" header.
+	// The changelogger requires this export from every writing strategy.
+	getLatestVersion(content) {
+		const match = content.match(/^= (\d+(?:\.\d+)+) =$/m);
+		return match ? match[1] : undefined;
+	},
+
 	// Insert before the first existing version block, or right after the
 	// "== Changelog ==" heading when there are none yet.
 	changelogHeaderMatcher(content) {
