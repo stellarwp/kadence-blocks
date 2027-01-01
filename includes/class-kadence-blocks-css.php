@@ -2418,7 +2418,7 @@ class Kadence_Blocks_CSS {
 			$border    = is_array( $stored ) ? ( $stored[0] ?? null ) : null;
 			$values    = is_array( $border ) ? ( $border[ $side ] ?? null ) : null;
 
-			if ( is_array( $values ) && ! empty( $values[1] ) ) {
+			if ( is_array( $values ) && ! empty( $values[1] ) && is_scalar( $values[1] ) ) {
 				return true;
 			}
 		}
@@ -2480,8 +2480,11 @@ class Kadence_Blocks_CSS {
 		foreach ($size_keys as $size => $size_key) {
 			if ( isset( $attributes[ $args[$size_key] ][0] ) && is_array( $attributes[ $args[$size_key] ][0] ) ) {
 				$border_values = $attributes[ $args[$size_key] ][0];
-				$border_unit = ( ! empty( $border_values[$args['unit_key']] ) ? $border_values[$args['unit_key']] : '' );
+				$border_unit = ( ! empty( $border_values[$args['unit_key']] ) && is_scalar( $border_values[$args['unit_key']] ) ? $border_values[$args['unit_key']] : '' );
 				$border_value = ( $border_values[$given_side][$value_positions[$given_value]] ?? '' );
+				if ( ! is_scalar( $border_value ) ) {
+					$border_value = '';
+				}
 				$sized_units[$size] = $border_unit;
 				$sized_values[$size] = $border_value;
 			}
