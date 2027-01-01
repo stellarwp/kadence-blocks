@@ -39,9 +39,11 @@ import {
 	InspectorControls,
 	BlockControls,
 	useInnerBlocksProps,
+	useSettings,
 	InspectorAdvancedControls,
 	store as editorStore,
 } from '@wordpress/block-editor';
+import { getColorDarkness } from './components/use-color-is-dark';
 import {
 	TextControl,
 	SelectControl,
@@ -305,17 +307,28 @@ export function EditInner(props) {
 		return get(blocks, [0], {});
 	}, [blocks]);
 
+	const [colors] = useSettings('color.palette.theme');
+	const isDark = style?.backgroundType === 'gradient' ? undefined : getColorDarkness(style?.background, colors);
+
 	useEffect(() => {
+		const updates = {};
+		// Repair saved flags from older forms alongside any field changes.
+		if (isDark !== undefined && isDark !== style?.isDark) {
+			updates._kad_form_style = { ...style, isDark };
+		}
 		if (Array.isArray(formInnerBlocks) && formInnerBlocks.length) {
 			dedupeFormFieldUniqueIds(formInnerBlocks, updateBlockAttributes, id);
 
 			const currentFields = getFormFields(formInnerBlocks);
 
 			if (!isEqual(fields, currentFields)) {
-				setMetaAttribute(currentFields, 'fields');
+				updates._kad_form_fields = currentFields;
 			}
 		}
-	}, [formInnerBlocks]);
+		if (Object.keys(updates).length) {
+			setMeta({ ...meta, ...updates });
+		}
+	}, [formInnerBlocks, isDark, style?.isDark]);
 
 	const showAnalytics = useMemo(() => {
 		return applyFilters('kadence.analyticsOptionAdvancedForm', false);

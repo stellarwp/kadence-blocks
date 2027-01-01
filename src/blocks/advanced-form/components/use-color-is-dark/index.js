@@ -1,25 +1,36 @@
-import { colord } from 'colord';
-
-/**
- * WordPress dependencies
- */
-import { useEffect, useState } from '@wordpress/element';
+import { colord } from '../../../../style-library/helpers/colord';
 
 function getReadableColor(value, colors) {
-	if (!value) {
+	if (typeof value !== 'string') {
 		return '';
 	}
-	if (!colors) {
-		return value;
+	let currentColorString = value;
+	if (/^palette\d+$/.test(value)) {
+		const resolved = window.getComputedStyle(document.documentElement).getPropertyValue(`--global-${value}`).trim();
+		const swatch = colors?.find((color) => color?.slug === `theme-${value}` || color?.slug === value);
+		currentColorString = resolved || swatch?.color;
 	}
-	const paletteIndex = colors && value ? value.match(/\d+$/)?.[0] - 1 : null;
-	let currentColorString = paletteIndex !== null && colors[paletteIndex] ? colors[paletteIndex].color : value;
-	if (currentColorString && currentColorString.startsWith('var(')) {
+	if (typeof currentColorString === 'string' && currentColorString.startsWith('var(')) {
 		currentColorString = window
 			.getComputedStyle(document.documentElement)
-			.getPropertyValue(value.replace('var(', '').split(',')[0].replace(')', ''));
+			.getPropertyValue(currentColorString.replace('var(', '').split(',')[0].replace(')', '').trim());
 	}
 	return currentColorString;
+}
+
+/**
+ * Resolve a solid input color without guessing while the palette is loading.
+ *
+ * @param {string} color  Input background.
+ * @param {Array}  colors Theme palette.
+ *
+ * @since TBD
+ *
+ * @return {boolean|undefined} Darkness, or undefined for unresolved colors.
+ */
+export function getColorDarkness(color, colors) {
+	const readableColor = colord(getReadableColor(color, colors));
+	return readableColor.isValid() ? readableColor.isDark() : undefined;
 }
 
 /**
@@ -29,8 +40,5 @@ function getReadableColor(value, colors) {
  * @return {boolean} True if the Color background is considered "dark" and false otherwise.
  */
 export default function useColorIsDark(color, colors) {
-	if (!color) {
-		return false;
-	}
-	return colord(getReadableColor(color, colors)).isDark();
+	return getColorDarkness(color, colors) ?? false;
 }
