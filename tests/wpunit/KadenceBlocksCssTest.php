@@ -1343,6 +1343,31 @@ class KadenceBlocksCssTest extends WPTestCase {
 	}
 
 	/**
+	 * A width forces shorthand rendering, where an array style would trigger a conversion warning.
+	 *
+	 * @since TBD
+	 * @return void
+	 */
+	public function testRenderBorderStylesFallsBackToSolidForMalformedStyleWithWidth(): void {
+		$this->css->render_border_styles(
+			[
+				'borderStyle' => [
+					[
+						'top'  => [ '#ff0000', [ 'dashed' ], '2' ],
+						'unit' => 'px',
+					],
+				],
+			],
+			'borderStyle',
+			true
+		);
+		$output = $this->css->css_output();
+
+		$this->assertStringContainsString( 'border-top:2px solid #ff0000', $output );
+		$this->assertStringNotContainsString( 'Array', $output );
+	}
+
+	/**
 	 * A line style stored only at the tablet size is written for tablet even when the block stores no
 	 * width anywhere.
 	 *
