@@ -2418,7 +2418,7 @@ class Kadence_Blocks_CSS {
 			$border    = is_array( $stored ) ? ( $stored[0] ?? null ) : null;
 			$values    = is_array( $border ) ? ( $border[ $side ] ?? null ) : null;
 
-			if ( is_array( $values ) && ! empty( $values[1] ) ) {
+			if ( is_array( $values ) && ! empty( $values[1] ) && is_scalar( $values[1] ) ) {
 				return true;
 			}
 		}
