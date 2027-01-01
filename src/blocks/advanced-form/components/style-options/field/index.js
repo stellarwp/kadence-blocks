@@ -31,7 +31,7 @@ export default function FieldStyles({ setMetaAttribute, inputFont, style, useFor
 	const [fieldBorderStyle] = useFormMeta('_kad_form_fieldBorderStyle');
 	const [tabletFieldBorderStyle] = useFormMeta('_kad_form_tabletFieldBorderStyle');
 	const [mobileFieldBorderStyle] = useFormMeta('_kad_form_mobileFieldBorderStyle');
-	// paletteN values index the theme palette, whatever user colors exist.
+	// Only matching theme palette slugs can stand in for unresolved global colors.
 	const [colors] = useSettings('color.palette.theme');
 	const saveStyle = (value) => {
 		setMetaAttribute({ ...style, ...value }, 'style');
