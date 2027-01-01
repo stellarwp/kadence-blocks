@@ -1,4 +1,4 @@
-import { colord } from 'colord';
+import { colord } from '../../../../style-library/helpers/colord';
 
 /**
  * WordPress dependencies
@@ -12,12 +12,13 @@ function getReadableColor(value, colors) {
 	if (!colors) {
 		return value;
 	}
-	const paletteIndex = colors && value ? value.match(/\d+$/)?.[0] - 1 : null;
+	const paletteMatch = value.match(/^palette(\d+)$/);
+	const paletteIndex = paletteMatch ? Number(paletteMatch[1]) - 1 : null;
 	let currentColorString = paletteIndex !== null && colors[paletteIndex] ? colors[paletteIndex].color : value;
 	if (currentColorString && currentColorString.startsWith('var(')) {
 		currentColorString = window
 			.getComputedStyle(document.documentElement)
-			.getPropertyValue(value.replace('var(', '').split(',')[0].replace(')', ''));
+			.getPropertyValue(currentColorString.replace('var(', '').split(',')[0].replace(')', '').trim());
 	}
 	return currentColorString;
 }
@@ -32,5 +33,6 @@ export default function useColorIsDark(color, colors) {
 	if (!color) {
 		return false;
 	}
-	return colord(getReadableColor(color, colors)).isDark();
+	const readableColor = colord(getReadableColor(color, colors));
+	return readableColor.isValid() && readableColor.isDark();
 }
